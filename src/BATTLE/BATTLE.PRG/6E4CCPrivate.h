@@ -9,6 +9,27 @@
 #define MIN(a, b) ((a) > (b) ? (b) : (a))
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
 
+typedef enum {
+    aiCmdOpcode2 = 0,
+    aiCmdOpcode1 = 1,
+    aiCmdOpcode20 = 2,
+    aiCmdFacingAngle = 3,
+    aiCmdTurnToAngle = 4,
+    aiCmdMoveDirection = 5,
+    aiCmdMoveTileDelta = 6,
+    aiCmdMoveAngle = 7,
+    aiCmdPositionVector = 8,
+    aiCmdOpcode16 = 9,
+    aiCmdOpcode17 = 10,
+    aiCmdTile = 11,
+    aiCmdWorldPositionFromTile = 12,
+    aiCmdOpcode23 = 13,
+    aiCmdMoveToTile = 14,
+    aiCmdOpcode24 = 15,
+    aiCmdOpcode6 = 16,
+    aiCmdOpcode8 = 17,
+} ActorCommandMode;
+
 typedef struct {
     u_short unk0_0 : 5;
     u_short unk0_5 : 5;
@@ -508,7 +529,7 @@ void func_800DC4F0(func_800DCAA0_t*, vs_Action*);
 void func_800DC574(func_800E78F4_t*, int);
 void func_800DC784(func_800E78F4_t*, int);
 void func_800DC810(D_800F19CC_t2*);
-void func_800DEEFC(func_800E78F4_t*, int);
+void issueActorCommand(func_800E78F4_t*, ActorCommandMode);
 void func_800DFA54(int, int, int, vs_TilePosition*);
 int func_800DFBCC(func_800E78F4_t*, int, int);
 int canEnterAdjacentTile(func_800E78F4_t*, int direction);

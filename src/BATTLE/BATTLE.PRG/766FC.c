@@ -60,7 +60,7 @@ static void func_800DF4EC(func_800E78F4_t* arg0, Actor* actor)
     func_800E4C1C(arg0->commandTile.x, arg0->commandTile.z);
 }
 
-void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
+void issueActorCommand(func_800E78F4_t* arg0, ActorCommandMode mode)
 {
     Actor* actor;
     D_800F4538_t* model;
@@ -94,32 +94,32 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
     int pushZ;
     int tile;
 
-    *(int*)0x1F8003C8 = arg1;
+    *(int*)0x1F8003C8 = mode;
 
     actor = arg0->unk54;
     actor->unk8 = 0x80;
     actor->unkA = arg0->unk15C;
 
-    switch (arg1) {
-    case 0:
+    switch (mode) {
+    case aiCmdOpcode2:
         actor->unk9 = 2;
         return;
 
-    case 1:
+    case aiCmdOpcode1:
         actor->unk9 = 1;
         return;
 
-    case 2:
+    case aiCmdOpcode20:
         actor->unk9 = 20;
         return;
 
-    case 3:
+    case aiCmdFacingAngle:
         actor->unk9 = 3;
         actor->commandArgs.u16[0] = arg0->unk188 & 0xFFF;
         actor->commandArgs.u16[1] = arg0->unkBA;
         return;
 
-    case 4:
+    case aiCmdTurnToAngle:
         model = arg0->unk58;
         target = arg0->unk18A & 0xFFF;
         diff = (target - (model->unk0.unk14 + model->unk0.facing)) & 0xFFF;
@@ -152,11 +152,11 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
         actor->commandArgs.u16[1] = step;
         return;
 
-    case 5:
+    case aiCmdMoveDirection:
         angle = arg0->unk188 * (ONE / 8);
         break;
 
-    case 6:
+    case aiCmdMoveTileDelta:
         // Potential bug in original, needs investigating.
         // The second argument is the difference of the surface bytes shifted left by 24,
         // where the difference of the z bytes would be expected.
@@ -164,32 +164,32 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
             (arg0->currentTile.surface - arg0->goalTile.surface) << 24);
         break;
 
-    case 7:
+    case aiCmdMoveAngle:
         angle = arg0->unk188;
         break;
 
-    case 8:
+    case aiCmdPositionVector:
         actor->unk9 = 19;
         actor->commandArgs.s32[0] = arg0->unk17C;
         actor->commandArgs.s32[1] = arg0->unk180;
         actor->commandArgs.s32[2] = arg0->unk184;
         return;
 
-    case 9:
-    case 10:
-        actor->unk9 = arg1 == 9 ? 16 : 17;
+    case aiCmdOpcode16:
+    case aiCmdOpcode17:
+        actor->unk9 = mode == aiCmdOpcode16 ? 16 : 17;
         actor->commandArgs.u16[0] = arg0->unk17C;
         actor->commandArgs.u16[1] = arg0->unk184;
         actor->commandArgs.u16[2] = arg0->unk180;
         return;
 
-    case 11:
+    case aiCmdTile:
         actor->unk9 = 21;
         setCommandTile(actor, &arg0->commandTile);
         func_800E4C1C(arg0->commandTile.x, arg0->commandTile.z);
         return;
 
-    case 12:
+    case aiCmdWorldPositionFromTile:
         actor->unk9 = 22;
         worldX = arg0->commandTile.x * 128 + 64;
         worldZ = arg0->commandTile.z * 128 + 64;
@@ -198,11 +198,11 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
         actor->commandArgs.u16[2] = worldZ;
         return;
 
-    case 13:
+    case aiCmdOpcode23:
         func_800DF4EC(arg0, actor);
         return;
 
-    case 14:
+    case aiCmdMoveToTile:
         from = getMovementTileHeight(arg0->currentTile);
         to = getMovementTileHeight(arg0->commandTile);
 
@@ -246,7 +246,7 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
         }
         return;
 
-    case 15:
+    case aiCmdOpcode24:
         node = arg0->unk22C;
         actor->commandArgs.u16[0] = node->unk4_0;
         actor->commandArgs.u16[1] = node->unk4_3;
@@ -266,13 +266,13 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
         actor->unk9 = 24;
         return;
 
-    case 16:
+    case aiCmdOpcode6:
         actor->unk9 = 6;
         actor->commandArgs.u16[0] = arg0->unk188;
         actor->commandArgs.u16[1] = arg0->unk13A;
         return;
 
-    case 17:
+    case aiCmdOpcode8:
         actor->unk9 = 8;
         return;
     }
@@ -364,4 +364,4 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
 
 #endif
 
-VS_HIDDEN(func_800DEEFC);
+VS_HIDDEN(issueActorCommand);

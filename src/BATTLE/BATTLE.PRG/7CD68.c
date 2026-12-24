@@ -468,10 +468,10 @@ int func_800E6178(Actor* actor, short arg1)
             && (D_800F58B8[model->unk0.currentTile.z][model->unk0.currentTile.x] & 0x10)
             && !(model->unk0.unkA_5 << 21)) {
             state->commandTile = model->unk0.currentTile;
-            func_800DEEFC(state, 12);
+            issueActorCommand(state, aiCmdWorldPositionFromTile);
         } else if ((arg1 < 0) || ((arg1 << 26) >= 0)) {
             if (actor->unk1F) {
-                func_800DEEFC(state, 1);
+                issueActorCommand(state, aiCmdOpcode1);
                 state->unk12D = 1;
             }
         }

@@ -74,7 +74,7 @@ void func_800DF8A4(func_800E78F4_t* arg0)
             arg0->unk19B = 0;
             func_800E4BD8((i >> 1) + 2);
             arg0->commandTile = pos;
-            func_800DEEFC(arg0, 0xE);
+            issueActorCommand(arg0, aiCmdMoveToTile);
             return;
         }
     }
@@ -169,7 +169,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
     pair->raw = (*VS_SCRATCH_AT(u_int**, 0x3F4))[area * 16 + index];
 
     if ((pair->r[0].x == 0) && (pair->r[0].direction == 0)) {
-        return 6;
+        return aiCmdMoveTileDelta;
     }
 
     arg0->unk154[0] = area;
@@ -212,7 +212,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
 
                     func_800DF9A8(&candidate, &arg0->unk19C);
                     arg0->commandTile = candidate;
-                    return 14;
+                    return aiCmdMoveToTile;
                 }
             }
 
@@ -248,7 +248,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
                                    arg0->worldPosition.vz - arg0->unk180)
                              & 0xFFF;
                 arg0->unk13A = arg0->unk13C;
-                return 4;
+                return aiCmdTurnToAngle;
             }
 
             if (result <= 0) {
@@ -258,7 +258,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
         stop:
             candidate.surface = 0;
             arg0->commandTile = candidate;
-            return 14;
+            return aiCmdMoveToTile;
         } else {
             u_char* table = D_800F175C;
             u_char* direction = &table[route.direction];
@@ -278,7 +278,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
                 }
 
                 arg0->unk188 = *direction;
-                return 5;
+                return aiCmdMoveDirection;
             }
         }
 
@@ -292,7 +292,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
         areaOnly:
             arg0->unk154[0] =
                 (*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[position.z][position.x] % 16;
-            return 6;
+            return aiCmdMoveTileDelta;
         }
 
         if (pair->r[1].unk0_10 && pair->r[1].unk0_15) {
@@ -319,11 +319,11 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
             || (count == 1)) {
             arg0->unk154[0] =
                 (*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[position.z][position.x] % 16;
-            return 6;
+            return aiCmdMoveTileDelta;
         }
 
         *(u_int*)&arg0->goalTile = (route.z << 16) | route.x;
-        return 6;
+        return aiCmdMoveTileDelta;
     }
 
     x = position.x;
@@ -332,7 +332,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
         *(u_int*)&arg0->goalTile = (routes[0].z << 16) | routes[0].x;
         if ((arg0->goalTile.x != arg0->currentTile.x)
             || (arg0->goalTile.z != arg0->currentTile.z)) {
-            return 6;
+            return aiCmdMoveTileDelta;
         }
     } else {
         int z = position.z;
@@ -353,7 +353,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
 
         if ((arg0->goalTile.x != arg0->currentTile.x)
             || (arg0->goalTile.z != arg0->currentTile.z)) {
-            return 6;
+            return aiCmdMoveTileDelta;
         }
     }
 
@@ -601,7 +601,7 @@ void func_800E0A68(func_800E78F4_t* state, int action)
             state->unk180 = ABS(offsetZ) < step
                               ? centerZ * ONE
                               : (state->worldPosition.vz * ONE) + step * rsin(heading);
-            func_800DEEFC(state, 8);
+            issueActorCommand(state, aiCmdPositionVector);
             return;
         }
 
@@ -613,7 +613,7 @@ void func_800E0A68(func_800E78F4_t* state, int action)
             state->unk184 = 0;
         }
 
-        func_800DEEFC(state, mode);
+        issueActorCommand(state, mode);
         return;
     }
 
@@ -666,14 +666,14 @@ void func_800E0A68(func_800E78F4_t* state, int action)
             state->unk180 = 0;
         }
 
-        func_800DEEFC(state, mode);
+        issueActorCommand(state, mode);
         return;
     }
 
     selectMovement(state, angle, 2);
 
     switch (*VS_SCRATCH_AT(int*, 0x3C8)) {
-    case 5:
+    case aiCmdMoveDirection:
         angle = state->unk188 * (ONE / 8);
 
         if (func_800E0850(state, angle) + state->unkBE < state->worldPosition.vy) {
@@ -690,10 +690,10 @@ void func_800E0A68(func_800E78F4_t* state, int action)
             state->unk180 = rsin(angle);
         }
 
-        func_800DEEFC(state, mode);
+        issueActorCommand(state, mode);
         return;
 
-    case 7: {
+    case aiCmdMoveAngle: {
         int ground;
         int height;
         int dy;
@@ -739,7 +739,7 @@ void func_800E0A68(func_800E78F4_t* state, int action)
 
                 state->unk17C = x - px;
                 state->unk180 = z - pz;
-                func_800DEEFC(state, mode);
+                issueActorCommand(state, mode);
                 state->unk228 = 0;
                 return;
             }
@@ -775,12 +775,12 @@ void func_800E0A68(func_800E78F4_t* state, int action)
             state->unk17C = (x >> 12) - px;
             state->unk180 = (z >> 12) - pz;
             state->unk184 = dy;
-            func_800DEEFC(state, mode);
+            issueActorCommand(state, mode);
         } else {
             state->unk17C = x;
             state->unk184 = height * ONE;
             state->unk180 = z;
-            func_800DEEFC(state, 8);
+            issueActorCommand(state, aiCmdPositionVector);
         }
 
         return;
@@ -808,13 +808,14 @@ void func_800E1238(func_800E78F4_t* arg0, int arg1)
     arg0->unk7 = 1;
     selectMovement(arg0, arg1, 3);
 
-    if (*VS_SCRATCH_AT(int*, 0x3C8) != 5 && *VS_SCRATCH_AT(int*, 0x3C8) != 7) {
+    if (*VS_SCRATCH_AT(int*, 0x3C8) != aiCmdMoveDirection
+        && *VS_SCRATCH_AT(int*, 0x3C8) != aiCmdMoveAngle) {
         func_800E678C(arg0);
         func_800E2CCC(arg0);
         return;
     }
 
-    if (*VS_SCRATCH_AT(int*, 0x3C8) == 5) {
+    if (*VS_SCRATCH_AT(int*, 0x3C8) == aiCmdMoveDirection) {
         arg1 = arg0->unk188 * (ONE / 8);
     }
 
@@ -836,7 +837,7 @@ void func_800E1238(func_800E78F4_t* arg0, int arg1)
         func_800E4B18(arg0);
     } else {
         arg0->unk228 = 0;
-        func_800DEEFC(arg0, sp14);
+        issueActorCommand(arg0, sp14);
     }
 }
 
@@ -925,7 +926,7 @@ void func_800E153C(func_800E78F4_t* arg0, int arg1)
         begin:
             arg0->unk8C = 0;
             arg0->commandTile = arg0->goalTile;
-            func_800DEEFC(arg0, 13);
+            issueActorCommand(arg0, aiCmdOpcode23);
             return;
         }
     }
@@ -995,7 +996,7 @@ void func_800E1908(func_800E78F4_t* arg0)
     if ((0xA0 >> result) & 1) {
         actor->unk9 = 9;
 
-        if (result == 5) {
+        if (result == aiCmdMoveDirection) {
             actor->commandArgs.u16[0] = arg0->unk188 << 9;
         } else {
             actor->commandArgs.u16[0] = arg0->unk188;
@@ -1026,7 +1027,7 @@ void func_800E19FC(func_800E78F4_t* arg0)
         if (arg0->unk29) {
             int mode = func_800DFBCC(arg0, current, next);
 
-            if (mode == 6) {
+            if (mode == aiCmdMoveTileDelta) {
                 arg0->unk17C = arg0->goalTile.x * 128 + 64;
                 arg0->unk180 = arg0->goalTile.z * 128 + 64;
 
@@ -1042,10 +1043,10 @@ void func_800E19FC(func_800E78F4_t* arg0)
             } else {
                 func_800E4BB8(arg0);
 
-                if (mode == 5) {
+                if (mode == aiCmdMoveDirection) {
                     func_800E4B70(arg0, arg0->unk188 * (ONE / 8));
                 } else {
-                    func_800DEEFC(arg0, mode);
+                    issueActorCommand(arg0, mode);
                 }
 
                 return;
@@ -1353,7 +1354,7 @@ int func_800E24EC(func_800E78F4_t* s, int option)
     int target = s->unkE5;
 
     if (target == s->unk88) {
-        func_800DEEFC(s, 0);
+        issueActorCommand(s, aiCmdOpcode2);
     } else {
         D_800F4538_t* model = D_800F4538[target];
 
@@ -1561,7 +1562,7 @@ int func_800E2B2C(func_800E78F4_t* arg0, int arg1)
     int angle;
 
     if (arg1 == arg0->unk88) {
-        func_800DEEFC(arg0, 0);
+        issueActorCommand(arg0, aiCmdOpcode2);
         return 1;
     }
 
@@ -1609,7 +1610,7 @@ int func_800E2B2C(func_800E78F4_t* arg0, int arg1)
         }
     }
 
-    func_800DEEFC(arg0, 4);
+    issueActorCommand(arg0, aiCmdTurnToAngle);
     return 1;
 
 failed:
@@ -1635,14 +1636,14 @@ void func_800E2CCC(func_800E78F4_t* arg0)
             & 0xFFF;
         arg0->unk18A = direction;
         arg0->unk13A = arg0->unk13C;
-        func_800DEEFC(arg0, 4);
+        issueActorCommand(arg0, aiCmdTurnToAngle);
     } else if (arg0->unk9) {
         direction = ratan2(arg0->worldPosition.vx - arg0->unk158,
                         arg0->worldPosition.vz - arg0->unk15A)
                   & 0xFFF;
         arg0->unk188 = direction;
         arg0->unk13A = arg0->unk13C;
-        func_800DEEFC(arg0, 3);
+        issueActorCommand(arg0, aiCmdFacingAngle);
     } else {
         int i;
         int nx;
@@ -1674,11 +1675,11 @@ void func_800E2CCC(func_800E78F4_t* arg0)
         }
 
         if (bestDirection < 0) {
-            func_800DEEFC(arg0, 0);
+            issueActorCommand(arg0, aiCmdOpcode2);
         } else {
             arg0->unk18A = bestDirection * (ONE / 8);
             arg0->unk13A = arg0->unk13C;
-            func_800DEEFC(arg0, 4);
+            issueActorCommand(arg0, aiCmdTurnToAngle);
         }
     }
 }
@@ -1828,7 +1829,7 @@ int followObstaclePath(
 
                     path.direction = direction;
                     state->obstaclePath = path;
-                    return 5;
+                    return aiCmdMoveDirection;
                 }
 
                 point.x = state->currentTile.x
@@ -1858,11 +1859,11 @@ int followObstaclePath(
             }
 
             state->obstaclePath = path;
-            return 14;
+            return aiCmdMoveToTile;
         }
 
         state->obstaclePath = path;
-        return 5;
+        return aiCmdMoveDirection;
 
     stop:
         path.stop = 1;
@@ -1911,7 +1912,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
 
         state->unk188 = state->obstaclePath.direction;
 
-        func_800DEEFC(state, mode);
+        issueActorCommand(state, mode);
 
         return;
     }
@@ -1951,7 +1952,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
         pointer->surface = 0;
         state->commandTile = *pointer;
 
-        func_800DEEFC(state, 14);
+        issueActorCommand(state, aiCmdMoveToTile);
 
         return;
     }
@@ -1988,7 +1989,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
                         || !func_800E4180(state, 0x80, 2, state->unk89)) {
 
                         state->commandTile = *pointer;
-                        func_800DEEFC(state, 14);
+                        issueActorCommand(state, aiCmdMoveToTile);
                     }
 
                     return;
@@ -2002,7 +2003,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
 
             state->unk188 = state->obstaclePath.direction;
 
-            func_800DEEFC(state, 5);
+            issueActorCommand(state, aiCmdMoveDirection);
 
             return;
         }
@@ -2011,13 +2012,13 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
             if (!test(state, diagonal)) {
 
                 state->unk188 = direction == clockwise ? clockwise : counter;
-                func_800DEEFC(state, 5);
+                issueActorCommand(state, aiCmdMoveDirection);
 
                 return;
             }
 
             state->unk188 = angle;
-            func_800DEEFC(state, 7);
+            issueActorCommand(state, aiCmdMoveAngle);
             return;
         }
 
@@ -2048,7 +2049,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
                 if (!func_800E47E4(state, tile)
                     || !func_800E4180(state, 0x80, 2, state->unk89)) {
                     state->commandTile = *pointer;
-                    func_800DEEFC(state, 14);
+                    issueActorCommand(state, aiCmdMoveToTile);
                 }
 
                 return;
@@ -2079,12 +2080,12 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
             }
 
             state->unk188 = state->obstaclePath.direction;
-            func_800DEEFC(state, 5);
+            issueActorCommand(state, aiCmdMoveDirection);
 
             return;
         }
 
-        func_800DEEFC(state, 5);
+        issueActorCommand(state, aiCmdMoveDirection);
 
         return;
     }
@@ -2093,7 +2094,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
 
     if (test(state, cardinal)) {
         state->unk188 = angle;
-        func_800DEEFC(state, 7);
+        issueActorCommand(state, aiCmdMoveAngle);
 
         return;
     }
@@ -2120,7 +2121,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
             if (!func_800E47E4(state, tile)
                 || !func_800E4180(state, 0x80, 2, state->unk89)) {
                 state->commandTile = *pointer;
-                func_800DEEFC(state, 14);
+                issueActorCommand(state, aiCmdMoveToTile);
             }
 
             return;
@@ -2140,7 +2141,7 @@ void selectMovement(func_800E78F4_t* state, u_int angle, int type)
     }
 
     state->unk188 = state->obstaclePath.direction;
-    func_800DEEFC(state, 5);
+    issueActorCommand(state, aiCmdMoveDirection);
 }
 
 VS_HIDDEN(func_800DFA54);

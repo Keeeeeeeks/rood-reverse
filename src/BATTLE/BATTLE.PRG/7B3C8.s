@@ -459,7 +459,7 @@ glabel func_800E4180
     sh         $v1, 0x188($t3)
     addu       $a0, $t3, $zero
     la         $ra, D_800E425C
-    bgez       $zero, func_800DEEFC
+    bgez       $zero, issueActorCommand
      li        $a1, 0x10
   2:
     bne        $t5, $v0, 3f
@@ -1091,7 +1091,7 @@ alabel func_800E4B18
   39:
     sw         $zero, 0x228($a0)
     lw         $a2, 0x34($a0)
-    j          func_800DEEFC
+    j          issueActorCommand
      sw        $a2, 0x170($a0)
 alabel func_800E4B2C
     lbu        $t0, 0x19B($a0)
@@ -1469,7 +1469,7 @@ alabel func_800E5030
     addu       $ra, $t9, $zero
     addu       $a0, $t8, $zero
     sltu       $v0, $v1
-    bnez       $v0, func_800DEEFC
+    bnez       $v0, issueActorCommand
      li        $a1, 0x0
     li         $a1, 0x0
     addu       $a2, $zero, $zero
@@ -1745,7 +1745,7 @@ alabel func_800E5308
     bne        $a0, $a1, 71f
   70:
      li        $a1, 0x0
-    jal        func_800DEEFC
+    jal        issueActorCommand
      addu      $a0, $s2, $zero
     lbu        $a0, 0x88($s2)
     la         $ra, .L800E54F0

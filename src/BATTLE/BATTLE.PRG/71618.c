@@ -482,7 +482,7 @@ int func_800DAC80(func_800E78F4_t* arg0, func_800DCAA0_t* arg1)
             arg1->unkC_7 = 217;
         }
 
-        func_800DEEFC(arg0, 15);
+        issueActorCommand(arg0, aiCmdOpcode24);
 
         if (func_800DBC60(arg0, arg1)) {
             arg0->unk13F = arg0->unk13 == 0 ? D_800F58BC->unk8 : 50;
@@ -547,7 +547,7 @@ void func_800DAED0(void)
         distance = func_800E45B4();
 
         if (D_800F16F4 < distance) {
-            func_800DEEFC(state, 0x11);
+            issueActorCommand(state, aiCmdOpcode8);
             continue;
         }
 

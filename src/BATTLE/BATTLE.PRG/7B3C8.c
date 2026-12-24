@@ -327,7 +327,7 @@ int func_800E4180(func_800E78F4_t* state, int chance, int type, int slot)
         return 0;
     }
 
-    func_800DEEFC(state, 16);
+    issueActorCommand(state, aiCmdOpcode6);
 
     return timer >= 2;
 }
@@ -545,13 +545,13 @@ int func_800E4764(func_800E78F4_t* state, int* target, int* mode)
         for (;;) {
             if (state->unk224 & 0x20 || state->unk225 & 0x20) {
                 *target = state->unk224 & 0x20 ? state->unk226 : state->unk227;
-                *mode = 10;
+                *mode = aiCmdOpcode17;
                 return 1;
             }
 
             if (state->unk224 & 0x10 || state->unk225 & 0x10) {
                 *target = state->unk224 & 0x10 ? state->unk226 : state->unk227;
-                *mode = 9;
+                *mode = aiCmdOpcode16;
                 return 1;
             }
         }
@@ -559,13 +559,13 @@ int func_800E4764(func_800E78F4_t* state, int* target, int* mode)
 
     if (state->unk224 & 0x10 || state->unk225 & 0x10) {
         *target = state->unk224 & 0x10 ? state->unk226 : state->unk227;
-        *mode = 9;
+        *mode = aiCmdOpcode16;
         return 1;
     }
 
     if (state->unk224 & 0x20 || state->unk225 & 0x20) {
         *target = state->unk224 & 0x20 ? state->unk226 : state->unk227;
-        *mode = 10;
+        *mode = aiCmdOpcode17;
         return 1;
     }
 
@@ -735,14 +735,14 @@ void func_800E4B10(func_800E78F4_t* state)
 {
     state->unk228 = 0;
     state->commandTile = state->currentTile;
-    func_800DEEFC(state, 11);
+    issueActorCommand(state, aiCmdTile);
 }
 
 void func_800E4B18(func_800E78F4_t* state)
 {
     state->unk228 = 0;
     state->commandTile = state->currentTile;
-    func_800DEEFC(state, 12);
+    issueActorCommand(state, aiCmdWorldPositionFromTile);
 }
 
 void func_800E4B2C(func_800E78F4_t* state, UNUSED int arg1)
@@ -979,7 +979,7 @@ void func_800E5030(func_800E78F4_t* state, int range)
             height - state->worldPosition.vy,
             state->goalTile.z * 128 + 64 - state->worldPosition.vz)
         < range * range) {
-        func_800DEEFC(state, 0);
+        issueActorCommand(state, aiCmdOpcode2);
         return;
     }
 
@@ -1199,7 +1199,7 @@ void func_800E5308(void)
             continue;
         }
 
-        func_800DEEFC(copy, 0);
+        issueActorCommand(copy, aiCmdOpcode2);
         func_800E5240(copy->unk88);
     } while ((actor = actor->next) != NULL);
 

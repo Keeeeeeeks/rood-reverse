@@ -232,13 +232,13 @@ void func_800DB7B4(func_800E78F4_t* arg0)
     }
 
     if (arg0->unk12D == 1 && arg0->unk54->unk9 < 9) {
-        func_800DEEFC(arg0, 1);
+        issueActorCommand(arg0, aiCmdOpcode1);
         return;
     }
 
     func_800E678C(arg0);
     arg0->unk12D = 0;
-    func_800DEEFC(arg0, 2);
+    issueActorCommand(arg0, aiCmdOpcode20);
 }
 
 void func_800DB820(func_800E78F4_t* arg0)

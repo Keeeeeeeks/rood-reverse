@@ -28,7 +28,7 @@ enddlabel jtbl_800F16F8
 
 .section .text
 
-glabel func_800DEEFC
+glabel issueActorCommand
     sll        $a3, $a1, 2
     lui        $a2, (0x1F8003C8 >> 16)
     sw         $a1, (0x1F8003C8 & 0xFFFF)($a2)
@@ -696,5 +696,5 @@ glabel func_800DEEFC
   33:
     jr         $ra
      sb        $t9, 0x9($a1)
-endlabel func_800DEEFC
+endlabel issueActorCommand
 

@@ -93,7 +93,7 @@ int func_800E7698(func_800E78F4_t* arg0)
     arg0->unk180 =
         arg0->worldPosition.vz * ONE + D_800F17DC[motion->unkB][0] * rsin(motion->unk10);
     arg0->unk184 = (arg0->worldPosition.vy + D_800F17DC[motion->unkB][1]) * ONE;
-    func_800DEEFC(arg0, 8);
+    issueActorCommand(arg0, aiCmdPositionVector);
     motion->unk3 = 0;
     ++motion->unkB;
     return 0;
@@ -297,7 +297,7 @@ void func_800E7960(func_800E78F4_t* arg0)
         arg0->unk184 = 0xFF000;
     }
 
-    func_800DEEFC(arg0, 8);
+    issueActorCommand(arg0, aiCmdPositionVector);
 }
 
 int func_800E7F8C(func_800E78F4_t* arg0)

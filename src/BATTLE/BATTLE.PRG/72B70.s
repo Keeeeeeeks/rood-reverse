@@ -332,7 +332,7 @@ glabel func_800DB7B4
     slt        $v0, 0x9
     beqz       $v0, 22f
      nop
-    bgez       $zero, func_800DEEFC
+    bgez       $zero, issueActorCommand
      li        $a1, 0x1
   22:
     addu       $sp, -0x20
@@ -345,7 +345,7 @@ glabel func_800DB7B4
     lw         $s0, 0x10($sp)
     lw         $ra, 0x18($sp)
     li         $a1, 0x2
-    bgez       $zero, func_800DEEFC
+    bgez       $zero, issueActorCommand
      addu      $sp, 0x20
 endlabel func_800DB7B4
 
