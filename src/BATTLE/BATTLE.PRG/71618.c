@@ -44,7 +44,7 @@ int func_800D9E18(func_800E78F4_t* arg0, func_800DCAA0_t* arg1)
         limit = 0x1F80;
 
         if (!(arg0->unk15E & 8)) {
-            limit = SquareRoot0(arg1->unk8) + arg0->unkB3 * 32;
+            limit = SquareRoot0(arg1->unk8) + arg0->maxStepDistance * 32;
         }
 
         limit = limit * limit;
@@ -244,7 +244,7 @@ int func_800DA4BC(func_800E78F4_t* arg0, func_800DCAA0_t* arg1)
     if (func_800DB8AC(arg0, arg1)) {
         int id = arg1->unkC_0;
         int distance = SquareRoot0(arg1->unk8);
-        int range = distance + arg0->unkB3 * 32;
+        int range = distance + arg0->maxStepDistance * 32;
 
         range *= range;
         ++D_800F58BC->unk24;
@@ -558,7 +558,7 @@ void func_800DAED0(void)
             if (player != NULL) {
                 if (D_800F4538[0]->unk0.unkA_3 != 0
                     && D_800F4538[0]->unk0.position.vy > state->unk4C.vy) {
-                    offset = -player->unkB8;
+                    offset = -player->collisionHeight;
                 } else {
                     offset = D_800F5878[0]->unk82;
                 }
@@ -638,7 +638,7 @@ int func_800DB0BC(func_800E78F4_t* arg0)
                 probe.z =
                     arg0->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[directions[i]].dz;
 
-                if (func_800D954C(arg0, probe) > 0) {
+                if (checkMoveDestination(arg0, probe) > 0) {
                     arg0->unkFA = i;
                     break;
                 }
@@ -662,7 +662,7 @@ int func_800DB0BC(func_800E78F4_t* arg0)
             + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg0->unk118[arg0->unkFA - 1]].dz;
         arg0->unk15C = arg0->unkFB;
 
-        if (func_800D954C(arg0, arg0->unk168) > 0) {
+        if (checkMoveDestination(arg0, arg0->unk168) > 0) {
             func_800E50A0(arg0, 0, 0);
         } else {
             ++arg0->unkFA;

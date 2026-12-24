@@ -98,10 +98,10 @@ u_int func_800D8400(func_800E78F4_t* arg0, int arg1, int arg2, int arg3)
         pos.fields.x = source.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg3].dx;
         pos.fields.z = source.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg3].dz;
 
-        result = func_800D96C8(arg0, source, pos.fields, arg3);
+        result = checkMoveTransition(arg0, source, pos.fields, arg3);
 
         if (result > 0) {
-            result = func_800D954C(arg0, pos.fields);
+            result = checkMoveDestination(arg0, pos.fields);
             if (result >= 0) {
                 if (result != 0) {
                     pos.fields.surface = 0;
@@ -183,9 +183,9 @@ done:
 static inline int checkExtent(SVECTOR* from, SVECTOR* to, func_800E78F4_t* state, int id)
 {
     func_800E78F4_t* other = VS_SCRATCH_AT(func_800E78F4_t**, 0x37C)[id];
-    int extent = other != NULL ? other->unkB8 : 128;
+    int extent = other != NULL ? other->collisionHeight : 128;
 
-    return func_800E44E8(from, to, extent, state->unkB8);
+    return func_800E44E8(from, to, extent, state->collisionHeight);
 }
 
 static inline int checkHeight(SVECTOR* from, SVECTOR* to, func_800E78F4_t* state, int id)
@@ -216,7 +216,7 @@ void func_800D87E8(func_800E78F4_t* arg0, int id)
         D_800F4538_t* target = D_800F4538[id];
 
         if ((target->unk0.unkA_3 << 19) && (target->unk0.position.vy > arg0->unk4C.vy)) {
-            height = -D_800F5878[id]->unkB8;
+            height = -D_800F5878[id]->collisionHeight;
         } else {
             height = D_800F5878[id]->unk82;
         }

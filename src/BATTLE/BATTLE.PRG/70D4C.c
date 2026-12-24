@@ -7,7 +7,7 @@
 
 #ifdef NON_MATCHING
 
-int func_800D954C(func_800E78F4_t* arg0, vs_TilePosition arg1)
+int checkMoveDestination(func_800E78F4_t* state, vs_TilePosition dest)
 {
     int x;
     int z;
@@ -16,12 +16,13 @@ int func_800D954C(func_800E78F4_t* arg0, vs_TilePosition arg1)
     int pz;
     Actor* actor;
 
-    if (arg0->unk38.x == arg1.x && arg0->unk38.surface == 0 && arg0->unk38.z == arg1.z) {
+    if (state->unk38.x == dest.x && state->unk38.surface == 0
+        && state->unk38.z == dest.z) {
         return 0;
     }
 
-    x = arg1.x;
-    z = arg1.z;
+    x = dest.x;
+    z = dest.z;
     y = getMovementHeight(x, z);
     px = x * 128 + 64;
     pz = z * 128 + 64;
@@ -30,7 +31,7 @@ int func_800D954C(func_800E78F4_t* arg0, vs_TilePosition arg1)
         return 0;
     }
 
-    if ((*(u_short(**)[32])0x1F8003C0)[z][x] & ((arg0->unk32 << 8) | 0x80B0)) {
+    if ((*(u_short(**)[32])0x1F8003C0)[z][x] & ((state->unk32 << 8) | 0x80B0)) {
         return 0;
     }
 
@@ -43,7 +44,7 @@ int func_800D954C(func_800E78F4_t* arg0, vs_TilePosition arg1)
         int dz;
         int radius;
 
-        if (actor->id == arg0->unk88) {
+        if (actor->id == state->unk88) {
             continue;
         }
 
@@ -61,7 +62,7 @@ int func_800D954C(func_800E78F4_t* arg0, vs_TilePosition arg1)
         dx = position->vx - px;
         dy = position->vy - y;
         dz = position->vz - pz;
-        radius = other->unk94 + arg0->unk94;
+        radius = other->collisionRadius + state->collisionRadius;
 
         if (ABS(dx) <= radius && ABS(dy) <= 128 && ABS(dz) <= radius) {
             return -1;
@@ -71,26 +72,26 @@ int func_800D954C(func_800E78F4_t* arg0, vs_TilePosition arg1)
     return 1;
 }
 
-int func_800D96C8(
-    func_800E78F4_t* arg0, vs_TilePosition arg1, vs_TilePosition arg2, int arg3)
+int checkMoveTransition(
+    func_800E78F4_t* state, vs_TilePosition source, vs_TilePosition dest, int direction)
 {
     int x;
     int z;
     int tile;
     int dx;
     int dz;
-    int from;
+    int sourceHeight;
     int climb;
     int limit;
     short leftover;
     int adjacent;
 
-    if (arg0->unk7 != 0) {
+    if (state->unk7 != 0) {
         return 0;
     }
 
-    x = arg2.x;
-    z = arg2.z;
+    x = dest.x;
+    z = dest.z;
 
     if (x >= ((u_char*)0x1F8003DC)[0] || z >= ((u_char*)0x1F8003DC)[1]) {
         return 0;
@@ -105,14 +106,14 @@ int func_800D96C8(
     // Potential bug in original, needs investigating.
     // The test against unk154[0] branches to the next instruction, so only unk132[0]
     // counts.
-    if (arg0->unk2 == 0 && (tile & 0xF) != arg0->unk132[0]) {
+    if (state->unk2 == 0 && (tile & 0xF) != state->unk132[0]) {
         return 0;
     }
 
-    dx = x - arg1.x;
-    dz = z - arg1.z;
-    from = getMovementHeight(arg1.x, arg1.z);
-    climb = getMovementHeight(x, z) - from;
+    dx = x - source.x;
+    dz = z - source.z;
+    sourceHeight = getMovementHeight(source.x, source.z);
+    climb = getMovementHeight(x, z) - sourceHeight;
     leftover = (*(u_short(**)[32])0x1F8003BC)[z][x] << 6;
 
     // Potential bug in original, needs investigating.
@@ -121,26 +122,26 @@ int func_800D96C8(
 
     adjacent = dx < 2 && dz < 2;
 
-    // In the original, arg0->unk3 is stored to $t3 before the potential call to
-    // func_800D98E8, where it is clobbered. This looks like a bug and so the
-    // accesses of arg0->unk3 are in theory more correct. Needs investigation.
+    // In the original, state->unk3 is stored to $t3 before the potential call to
+    // findBlockingActor, where it is clobbered. This looks like a bug and so the
+    // accesses of state->unk3 are in theory more correct. Needs investigation.
     if (adjacent) {
-        if (!((((D_1F8003D0_t*)0x1F8003D0)->unk2 >> arg3) & 1)) {
-            leftover = 1 << arg3;
+        if (!((VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorCheckMask >> direction) & 1)) {
+            leftover = 1 << direction;
         }
-        if (func_800D98E8(arg0, arg3) != 0) {
+        if (findBlockingActor(state, direction) != 0) {
             return 0;
         }
     }
 
-    if (!adjacent || arg0->unk3 != 0 || climb < 1) {
-        if (arg0->moveRange < dx + dz) {
+    if (!adjacent || state->unk3 != 0 || climb < 1) {
+        if (state->moveRange < dx + dz) {
             return 0;
         }
 
-        limit = (arg0->unk15E & 0xF8) ? 0x2000 : arg0->unkB0;
+        limit = (state->unk15E & 0xF8) ? 0x2000 : state->unkB0;
 
-        if ((limit < climb) & arg0->unk3) {
+        if ((limit < climb) & state->unk3) {
             return 0;
         }
         if (climb < -limit) {
@@ -148,12 +149,12 @@ int func_800D96C8(
         }
     }
 
-    if (arg0->unk5 == 0) {
+    if (state->unk5 == 0) {
         return 1;
     }
 
-    if (arg0->unk89 == 1) {
-        int reach = arg0->unkDC - 96;
+    if (state->unk89 == 1) {
+        int reach = state->unkDC - 96;
         u_short(*halves)[2] = (void*)D_800F4538;
         int distance;
 
@@ -161,19 +162,21 @@ int func_800D96C8(
         // The point is read from the D_800F4538 pointer array, not from the model an
         // entry points to, and the third argument is whatever the last call left in its
         // register.
-        distance = func_800E4660(x * 128 + 64 - halves[arg0->unkE5 + 7][0],
-            z * 128 + 64 - halves[arg0->unkE5 + 8][0], leftover);
+        distance = func_800E4660(x * 128 + 64 - halves[state->unkE5 + 7][0],
+            z * 128 + 64 - halves[state->unkE5 + 8][0], leftover);
 
         if (distance < reach * reach) {
             return -1;
         }
     }
 
-    return func_800E45F4(arg2, arg0->unk168) < func_800E45F4(arg0->unk34, arg0->unk168);
+    return func_800E45F4(dest, state->unk168)
+         < func_800E45F4(state->unk34, state->unk168);
 }
 
-int func_800D98E8(func_800E78F4_t* arg0, int arg1)
+int findBlockingActor(func_800E78F4_t* state, int direction)
 {
+    D_1F8003D0_t* cache = VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0);
     D_800F16EC_t step;
     int x;
     int y;
@@ -183,31 +186,31 @@ int func_800D98E8(func_800E78F4_t* arg0, int arg1)
     int result;
     Actor* actor;
 
-    if ((((D_1F8003D0_t*)0x1F8003D0)->unk2 >> arg1) & 1) {
-        return ((D_1F8003D0_t*)0x1F8003D0)->unk4[arg1];
+    if ((cache->actorCheckMask >> direction) & 1) {
+        return cache->actorHit[direction];
     }
 
-    step = ((D_800F16EC_t*)0x1F8003EC)[arg1];
+    step = VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction];
 
     // The original zero-extends vx and vz here and shifts them unsigned, probably a bug
     // so they are signed here.
-    x = arg0->unk4C.vx + arg0->unkB3 * step.dx;
-    z = arg0->unk4C.vz + arg0->unkB3 * step.dz;
-    dir = ((signed char (*)[4])0x1F8003E0)[(z >> 7) - arg0->unk34.z + 1]
-                                          [(x >> 7) - arg0->unk34.x + 1];
+    x = state->unk4C.vx + state->maxStepDistance * step.dx;
+    z = state->unk4C.vz + state->maxStepDistance * step.dz;
+    dir = ((signed char (*)[4])0x1F8003E0)[(z >> 7) - state->unk34.z + 1]
+                                          [(x >> 7) - state->unk34.x + 1];
 
     if (dir < 0) {
         blocked = 1;
     } else if (*(u_int**)0x1F8003F4 != NULL) {
-        blocked = ((*(u_char**)0x1F8003C4)[arg0->unk34.z * ((u_char*)0x1F8003DC)[0]
-                                           + arg0->unk34.x]
+        blocked = ((*(u_char**)0x1F8003C4)[state->unk34.z * ((u_char*)0x1F8003DC)[0]
+                                           + state->unk34.x]
                       >> dir)
                 & 1;
     } else {
-        blocked = func_800E4690(arg0->unk34, dir);
+        blocked = func_800E4690(state->unk34, dir);
     }
 
-    y = blocked ? arg0->unk4C.vy : func_800E42D4(x, z);
+    y = blocked ? state->unk4C.vy : func_800E42D4(x, z);
     result = 0;
 
     for (actor = vs_battle_actors[0]; actor != NULL; actor = actor->next) {
@@ -219,7 +222,7 @@ int func_800D98E8(func_800E78F4_t* arg0, int arg1)
         int dz;
         int radius;
 
-        if (actor->id == arg0->unk88) {
+        if (actor->id == state->unk88) {
             continue;
         }
 
@@ -241,17 +244,17 @@ int func_800D98E8(func_800E78F4_t* arg0, int arg1)
             continue;
         }
 
-        radius = other->unk94 + other->unkB3 + arg0->unk94;
+        radius = other->collisionRadius + other->maxStepDistance + state->collisionRadius;
 
         if (ABS(dx) <= radius && ABS(dz) <= radius
-            && ABS(dy) <= (arg0->unkB8 + other->unkB8) >> 1) {
+            && ABS(dy) <= (state->collisionHeight + other->collisionHeight) >> 1) {
             result = actor->id + 1;
             break;
         }
     }
 
-    ((D_1F8003D0_t*)0x1F8003D0)->unk4[arg1] = result;
-    ((D_1F8003D0_t*)0x1F8003D0)->unk2 |= 1 << arg1;
+    cache->actorHit[direction] = result;
+    cache->actorCheckMask |= 1 << direction;
     return result;
 }
 
@@ -271,7 +274,7 @@ int func_800D9B6C(func_800E78F4_t* arg0, int arg1)
         return (((D_1F8003D0_t*)0x1F8003D0)->unk1 >> arg1) & 1;
     }
 
-    blocked = func_800D98E8(arg0, arg1);
+    blocked = findBlockingActor(arg0, arg1);
 
     if (!blocked) {
         step = ((D_800F16EC_t*)0x1F8003EC)[arg1];
@@ -343,8 +346,8 @@ void func_800D9DD8(func_800E78F4_t* arg0)
 
 #endif
 
-VS_HIDDEN(func_800D954C);
-VS_HIDDEN(func_800D96C8);
-VS_HIDDEN(func_800D98E8);
+VS_HIDDEN(checkMoveDestination);
+VS_HIDDEN(checkMoveTransition);
+VS_HIDDEN(findBlockingActor);
 VS_HIDDEN(func_800D9B6C);
 VS_HIDDEN(func_800D9DD8);

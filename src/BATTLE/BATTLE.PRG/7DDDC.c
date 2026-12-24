@@ -116,7 +116,7 @@ void func_800E685C(int id, int arg1, int arg2)
     func_800E78F4_t* state = D_800F5878[id];
 
     if (state != NULL) {
-        state->unkB3 = MAX(arg1, arg2);
+        state->maxStepDistance = MAX(arg1, arg2);
         state->unk226 = arg1;
         state->unk227 = arg2;
     }

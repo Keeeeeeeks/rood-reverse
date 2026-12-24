@@ -43,9 +43,9 @@ typedef struct {
 typedef struct {
     u_char unk0;
     u_char unk1;
-    u_char unk2;
+    u_char actorCheckMask;
     char unk3;
-    u_char unk4[8];
+    u_char actorHit[8];
 } D_1F8003D0_t;
 
 typedef struct {
@@ -216,7 +216,7 @@ typedef struct func_800E78F4_t {
     u_short unk8E;
     u_short unk90;
     u_short unk92;
-    u_short unk94;
+    u_short collisionRadius;
     char unk96[2];
     u_short unk98;
     u_short unk9A;
@@ -227,9 +227,9 @@ typedef struct func_800E78F4_t {
     u_int unkAC;
     u_short unkB0;
     u_char moveRange;
-    u_char unkB3;
+    u_char maxStepDistance;
     int unkB4;
-    short unkB8;
+    short collisionHeight;
     u_short unkBA;
     short unkBC;
     short unkBE;
@@ -455,9 +455,9 @@ u_int func_800D8400(func_800E78F4_t*, int, int, int);
 int func_800D85D8(func_800E78F4_t*);
 void func_800D8EF4(void);
 void func_800D9538(void);
-int func_800D954C(func_800E78F4_t*, vs_TilePosition);
-int func_800D96C8(func_800E78F4_t*, vs_TilePosition, vs_TilePosition, int);
-int func_800D98E8(func_800E78F4_t*, int);
+int checkMoveDestination(func_800E78F4_t*, vs_TilePosition);
+int checkMoveTransition(func_800E78F4_t*, vs_TilePosition, vs_TilePosition, int);
+int findBlockingActor(func_800E78F4_t*, int direction);
 int func_800D9B6C(func_800E78F4_t*, int);
 void func_800D9DD8(func_800E78F4_t*);
 int func_800D9E18(func_800E78F4_t*, func_800DCAA0_t*);

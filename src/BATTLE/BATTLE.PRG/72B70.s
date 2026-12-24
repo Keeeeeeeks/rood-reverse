@@ -499,13 +499,13 @@ glabel func_800DB93C
      addu      $a0, $s0, $zero
     addu       $a1, $a3, $zero
     addu       $a3, $a2, $zero
-    jal        func_800D96C8
+    jal        checkMoveTransition
      addu      $a2, $s2, $zero
     li         $v1, 0x1
     bne        $v0, $v1, 29f
      addu      $a0, $s0, $zero
     la         $ra, 29f
-    bgez       $zero, func_800D954C
+    bgez       $zero, checkMoveDestination
      addu      $a1, $s2, $zero
   28:
     bnez       $v1, 27b

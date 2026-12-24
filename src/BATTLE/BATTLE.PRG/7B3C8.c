@@ -714,8 +714,8 @@ u_int probeBeyondObstacle(func_800E78F4_t* state, u_int target, int direction, i
             target = (target & 0xFF00FF00) | (nz << 16) | nx;
             tile.value = target;
 
-            if (func_800D96C8(state, state->unk34, tile.fields, direction) <= 0
-                || func_800D954C(state, tile.fields) <= 0) {
+            if (checkMoveTransition(state, state->unk34, tile.fields, direction) <= 0
+                || checkMoveDestination(state, tile.fields) <= 0) {
                 return 0;
             }
 

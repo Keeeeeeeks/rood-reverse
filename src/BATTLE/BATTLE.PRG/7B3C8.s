@@ -1065,11 +1065,11 @@ alabel probeBeyondObstacle
     addu       $a0, $s0, $zero
     addu       $a1, $t9, $zero
     addu       $a2, $s1, $zero
-    jal        func_800D96C8
+    jal        checkMoveTransition
      addu      $a3, $t1, $zero
     blez       $v0, 37f
      addu      $a0, $s0, $zero
-    jal        func_800D954C
+    jal        checkMoveDestination
      addu      $a1, $s1, $zero
     blez       $v0, 37f
      nop

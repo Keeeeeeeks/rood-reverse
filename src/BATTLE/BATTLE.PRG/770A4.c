@@ -67,7 +67,7 @@ void func_800DF8A4(func_800E78F4_t* arg0)
         pos.z = D_800F5910[i * 2].unk0_5;
         pos.surface = 0;
 
-        if (func_800D954C(arg0, pos) > 0) {
+        if (checkMoveDestination(arg0, pos) > 0) {
             vs_TilePosition none = { 0xFF, 0xFF, 0xFF, 0xFF };
 
             arg0->unk19C = none;
@@ -229,7 +229,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
             step = &D_800F175C[route.direction];
             candidate.x += amount * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[*step].dx;
             candidate.z += amount * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[*step].dz;
-            result = func_800D954C(arg0, candidate);
+            result = checkMoveDestination(arg0, candidate);
 
             if (result < 0) {
             center:
@@ -266,7 +266,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
             candidate.x += VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[*direction].dx;
             candidate.z += VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[*direction].dz;
 
-            if (func_800D954C(arg0, candidate) > 0) {
+            if (checkMoveDestination(arg0, candidate) > 0) {
                 if (((*VS_SCRATCH_AT(u_short(**)[32], 0x3BC))[candidate.z][candidate.x]
                         & 0x1C00)
                     || (((*VS_SCRATCH_AT(
@@ -372,15 +372,15 @@ int func_800E02B4(func_800E78F4_t* arg0, int arg1, int arg2)
     u_int height;
     Actor* actor;
 
-    if ((VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk2 >> arg1) & 1) {
-        return VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk4[arg1];
+    if ((VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorCheckMask >> arg1) & 1) {
+        return VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorHit[arg1];
     }
 
     x = arg0->unk4C.vx
-      + arg2 * (arg0->unkB3 * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dx);
+      + arg2 * (arg0->maxStepDistance * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dx);
     y = arg0->unk4C.vy;
     z = arg0->unk4C.vz
-      + arg2 * (arg0->unkB3 * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dz);
+      + arg2 * (arg0->maxStepDistance * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dz);
 
     for (i = func_8008D2C0(points) - 1; i != -1; --i) {
         dx = points[i].vx - x;
@@ -396,11 +396,11 @@ int func_800E02B4(func_800E78F4_t* arg0, int arg1, int arg2)
         }
 
         radius = arg0->unk92 + 96;
-        height = (arg0->unkB8 + 32) >> 1;
+        height = (arg0->collisionHeight + 32) >> 1;
 
         if (ABS(dx) <= radius && ABS(dz) <= radius && ABS(dy) <= height) {
-            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk2 |= 1 << arg1;
-            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk4[arg1] = 1;
+            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorCheckMask |= 1 << arg1;
+            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorHit[arg1] = 1;
             return 1;
         }
     }
@@ -425,23 +425,23 @@ int func_800E02B4(func_800E78F4_t* arg0, int arg1, int arg2)
             continue;
         }
 
-        radius = other->unk92 + arg0->unk92 + other->unkB3;
+        radius = other->unk92 + arg0->unk92 + other->maxStepDistance;
 
         if (other->unk88 == 0) {
             height = -1;
         } else {
-            height = (arg0->unkB8 + other->unkB8) >> 1;
+            height = (arg0->collisionHeight + other->collisionHeight) >> 1;
         }
 
         if (ABS(dx) <= radius && ABS(dz) <= radius && ABS(dy) <= height) {
-            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk2 |= 1 << arg1;
-            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk4[arg1] = actor->slot + 1;
+            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorCheckMask |= 1 << arg1;
+            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorHit[arg1] = actor->slot + 1;
             return actor->slot + 1;
         }
     }
 
-    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk2 |= 1 << arg1;
-    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk4[arg1] = 0;
+    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorCheckMask |= 1 << arg1;
+    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorHit[arg1] = 0;
     return 0;
 }
 
@@ -514,7 +514,7 @@ int func_800E0918(func_800E78F4_t* arg0, int arg1, int arg2)
                    && getMovementTileHeight(arg0->unk34) + arg0->unkBE
                           < D_800F58BC->unk14) {
             if (arg0->unk58->unk0.unkA_5 << 21) {
-                if (func_800D954C(arg0, arg0->unk34) > 0) {
+                if (checkMoveDestination(arg0, arg0->unk34) > 0) {
                     func_800E678C(arg0);
                     func_800E4B10(arg0);
                     return 1;
@@ -850,7 +850,7 @@ void func_800E1388(func_800E78F4_t* arg0, vs_TilePosition arg1, int arg2, u_int 
         z = ((int)(arg3 * rsin(angle)) >> 12) + 64;
         dest.z = (arg1.z * 128 + z) >> 7;
 
-        if (func_800D954C(arg0, dest) > 0) {
+        if (checkMoveDestination(arg0, dest) > 0) {
             break;
         }
     }
@@ -900,14 +900,14 @@ void func_800E153C(func_800E78F4_t* arg0, int arg1)
             int i;
             vs_TilePosition dest = arg0->unk168;
 
-            if (func_800D954C(arg0, dest) <= 0) {
+            if (checkMoveDestination(arg0, dest) <= 0) {
                 for (i = 0; i < 4; ++i) {
                     dest.x =
                         arg0->unk168.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[i * 2].dx;
                     dest.z =
                         arg0->unk168.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[i * 2].dz;
 
-                    if (func_800D954C(arg0, dest) > 0) {
+                    if (checkMoveDestination(arg0, dest) > 0) {
                         arg0->unk168 = dest;
                         goto begin;
                     }
@@ -1082,7 +1082,7 @@ int func_800E1BB8(func_800E78F4_t* arg0, vs_TilePosition arg1, u_int arg2, int a
             candidate.z = arg0->unk11C.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[i * 2].dz;
 
             if (candidate.surface) {
-                if (!func_800D96C8(arg0, arg0->unk11C, candidate, i * 2)) {
+                if (!checkMoveTransition(arg0, arg0->unk11C, candidate, i * 2)) {
                     continue;
                 }
 
@@ -1598,7 +1598,7 @@ void func_800E2CCC(func_800E78F4_t* arg0)
     int direction;
 
     if ((model->unk0.unkA_5 << 21) && arg0->unk228++ > 120 && (arg0->unk15E & 6)
-        && (arg0->unk15E & 0x30) && func_800D954C(arg0, arg0->unk34) > 0) {
+        && (arg0->unk15E & 0x30) && checkMoveDestination(arg0, arg0->unk34) > 0) {
         func_800E678C(arg0);
         func_800E4B10(arg0);
         return;
@@ -1667,7 +1667,7 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
     if (path.count != 0) {
         int heading = path.direction;
         u_int direction = (path.clockwise ? heading - 2 : heading + 2) & 7;
-        int hit = func_800D98E8(state, direction);
+        int hit = findBlockingActor(state, direction);
         int blocker = hit - 1;
         int boundX;
         int boundZ;
@@ -1688,8 +1688,8 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
                 state->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[path.direction].dz;
             ahead.surface = 0;
 
-            if (!func_800D96C8(state, state->unk34, ahead, path.direction)
-                || (func_800D954C(state, ahead) <= 0)) {
+            if (!checkMoveTransition(state, state->unk34, ahead, path.direction)
+                || (checkMoveDestination(state, ahead) <= 0)) {
                 path.changed = 1;
                 path.clockwise = !path.clockwise;
                 path.visited = 0;
@@ -1808,8 +1808,8 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
                     state->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dz;
                 point.surface = 0;
 
-                if (func_800D96C8(state, state->unk34, point, direction)
-                    && (func_800D954C(state, point) > 0)) {
+                if (checkMoveTransition(state, state->unk34, point, direction)
+                    && (checkMoveDestination(state, point) > 0)) {
                     memcpy(&state->unk170, &point, sizeof point);
 
                     if (path.direction != direction) {

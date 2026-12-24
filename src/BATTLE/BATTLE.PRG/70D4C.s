@@ -3,7 +3,7 @@
 .set noat
 .set noreorder
 
-glabel func_800D954C
+glabel checkMoveDestination
     lw         $t0, 0x38($a0)
     addu       $t9, $ra, $zero
     addu       $t8, $a0, $zero
@@ -107,9 +107,9 @@ glabel func_800D954C
     addu       $ra, $t9, $zero
     jr         $ra
      nop
-endlabel func_800D954C
+endlabel checkMoveDestination
 
-glabel func_800D96C8
+glabel checkMoveTransition
     addu       $sp, -0x20
     sw         $s0, 0x0($sp)
     sw         $s1, 0x4($sp)
@@ -176,7 +176,7 @@ glabel func_800D96C8
     lbu        $t3, 0x3($s0)
     beqz       $t0, 14f
      addu      $a0, $s0, $zero
-    jal        func_800D98E8
+    jal        findBlockingActor
      addu      $a1, $a3, $zero
     bnez       $v0, 19f
      slt       $t1, $s4, 0x1
@@ -257,9 +257,9 @@ glabel func_800D96C8
     lw         $s6, 0x1C($sp)
     jr         $ra
      addu      $sp, 0x20
-endlabel func_800D96C8
+endlabel checkMoveTransition
 
-glabel func_800D98E8
+glabel findBlockingActor
     lui        $a3, (0x1F8003D4 >> 16)
     lbu        $v1, (0x1F8003D2 & 0xFFFF)($a3)
     addu       $t7, $ra, $zero
@@ -436,7 +436,7 @@ glabel func_800D98E8
     sb         $a1, (0x1F8003D2 & 0xFFFF)($a0)
     jr         $ra
      addu      $v0, $v1, $zero
-endlabel func_800D98E8
+endlabel findBlockingActor
 
 glabel func_800D9B6C
     lui        $a2, (0x1F8003D1 >> 16)
@@ -455,7 +455,7 @@ glabel func_800D9B6C
     sw         $s0, 0x14($sp)
     sw         $s1, 0x18($sp)
     addu       $s0, $a0, $zero
-    jal        func_800D98E8
+    jal        findBlockingActor
      addu      $s1, $a1, $zero
     bnez       $v0, 45f
      and       $a3, $s1, 0x1

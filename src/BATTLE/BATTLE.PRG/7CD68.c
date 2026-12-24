@@ -260,7 +260,7 @@ void func_800E5A9C(func_800E78F4_t* arg0, func_800E5A9C_t* arg1)
 
     arg0->moveRange = arg1->unk0_10 + 1;
     arg0->unkB0 = D_800F17C8[arg1->unk0_8][0];
-    step = arg0->unk94 > 128 ? 32 : 128;
+    step = arg0->collisionRadius > 128 ? 32 : 128;
 
     arg0->unkBA = step * D_800F17D8[arg1->unk0_2] / 16;
     arg0->unk23 = 1;
@@ -414,11 +414,11 @@ int func_800E6178(Actor* actor, short arg1)
 
     if (radius > 128) {
         state->unk13C = 32;
-        state->unk94 = radius;
+        state->collisionRadius = radius;
     } else {
         radius = state->unk92;
         state->unk13C = 128;
-        state->unk94 = radius;
+        state->collisionRadius = radius;
     }
 
     state->unk60 = &model->unk0.position;
@@ -440,7 +440,7 @@ int func_800E6178(Actor* actor, short arg1)
     }
 
     func_800E6828(state);
-    state->unkB3 = MAX(state->unk226, state->unk227);
+    state->maxStepDistance = MAX(state->unk226, state->unk227);
     packed = actor->unk38;
 
     if (actor->unk34_0 & 1) {
@@ -456,7 +456,7 @@ int func_800E6178(Actor* actor, short arg1)
 
     state->unkBC = -256;
     state->unkBE = -128;
-    state->unkB8 = model->menuCameraHeightOffset;
+    state->collisionHeight = model->menuCameraHeightOffset;
     state->unk34 = *state->unk64;
     state->unk110 = *state->unk64;
     state->unk194 = -1;

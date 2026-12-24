@@ -309,10 +309,10 @@ u_int func_800DB93C(
                 tile.surface = 0;
                 tile.z = tileZ;
                 tile.extra = 0;
-                result = func_800D96C8(arg0, arg3, tile, arg2);
+                result = checkMoveTransition(arg0, arg3, tile, arg2);
 
                 if (result == 1) {
-                    result = func_800D954C(arg0, tile);
+                    result = checkMoveDestination(arg0, tile);
                 }
             }
 
