@@ -17,9 +17,9 @@ void func_800DF8A4(func_800E78F4_t*);
 void func_800E1908(func_800E78F4_t*);
 void func_800E19FC(func_800E78F4_t*);
 static int func_800E3C54(func_800E78F4_t* state);
-static int func_800E3FB4(
+static int activateObstaclePath(
     func_800E78F4_t* state, func_800E78F4_path_t* path, int boundX, int boundZ);
-static int func_800E4084(
+static int startAxisDetour(
     func_800E78F4_t* state, func_800E78F4_path_t* path, int direction);
 static u_int func_800E4604(int x, int z, vs_TilePosition tile);
 static int func_800E5158(int id);
@@ -34,18 +34,18 @@ static void func_800E3BC8(func_800E78F4_t* state)
     int boundX = 0;
     int boundZ = 0;
 
-    if (state->unk168.x != state->unk34.x) {
-        boundX = state->unk168.x + (state->unk34.x < state->unk168.x);
+    if (state->goalTile.x != state->currentTile.x) {
+        boundX = state->goalTile.x + (state->currentTile.x < state->goalTile.x);
     }
 
-    if (state->unk168.z != state->unk34.z) {
-        boundZ = state->unk168.z + (state->unk34.z < state->unk168.z);
+    if (state->goalTile.z != state->currentTile.z) {
+        boundZ = state->goalTile.z + (state->currentTile.z < state->goalTile.z);
     }
 
     // The original ORs boundX in without a mask, so a boundX of 32 or more also sets
     // bits of boundZ.
-    state->unk190.boundX = boundX;
-    state->unk190.boundZ = boundZ | (boundX >> 5);
+    state->obstaclePath.boundX = boundX;
+    state->obstaclePath.boundZ = boundZ | (boundX >> 5);
 }
 
 int func_800E3C30(
@@ -99,19 +99,19 @@ int func_800E3C48(func_800E78F4_t* state, int direction, func_800E3D5C_t test)
 
 static int func_800E3C54(func_800E78F4_t* state)
 {
-    int dx = (state->unk168.x - state->unk34.x) * 128;
+    int dx = (state->goalTile.x - state->currentTile.x) * 128;
     int dz;
 
     // Potential bug in original, needs investigating.
     // The z offset is taken from bits 9 to 23 of the tile word, so half of the
     // surface byte is added to it.
-    dz = ((state->unk168.z << 7) | (state->unk168.surface >> 1))
-       - ((state->unk34.z << 7) | (state->unk34.surface >> 1));
+    dz = ((state->goalTile.z << 7) | (state->goalTile.surface >> 1))
+       - ((state->currentTile.z << 7) | (state->currentTile.surface >> 1));
 
     return dx * dx + dz * dz < 0x31000 && (state->unk4 & 1);
 }
 
-static void func_800E3CDC(func_800E78F4_t* state, func_800E78F4_path_t* path)
+static void resetPathCountdown(func_800E78F4_t* state, func_800E78F4_path_t* path)
 {
     vs_TileWord last;
     int stuck;
@@ -120,7 +120,7 @@ static void func_800E3CDC(func_800E78F4_t* state, func_800E78F4_path_t* path)
     last.value = state->unk194;
     stuck = state->unk198 + 1;
 
-    if (last.fields.x != state->unk34.x || last.fields.z != state->unk34.z) {
+    if (last.fields.x != state->currentTile.x || last.fields.z != state->currentTile.z) {
         stuck = 0;
     }
 
@@ -129,7 +129,7 @@ static void func_800E3CDC(func_800E78F4_t* state, func_800E78F4_path_t* path)
         stuck = 0;
     }
 
-    last.fields = state->unk34;
+    last.fields = state->currentTile;
     state->unk194 = last.value;
     state->unk198 = stuck;
     state->unk156 = 0;
@@ -149,7 +149,7 @@ static void func_800E3CDC(func_800E78F4_t* state, func_800E78F4_path_t* path)
     path->count = count;
 }
 
-int func_800E3D5C(func_800E78F4_t* state, func_800E3D5C_t test)
+int getCardinalMoveMask(func_800E78F4_t* state, func_800E3D5C_t test)
 {
     int first;
     int second;
@@ -164,7 +164,7 @@ int func_800E3D5C(func_800E78F4_t* state, func_800E3D5C_t test)
     return (first << 3) | (second << 2) | (third << 1) | test(state, 6);
 }
 
-static void func_800E3DDC(
+static void prepareObstaclePath(
     func_800E78F4_t* state, func_800E78F4_path_t* path, func_800E3D5C_t test)
 {
     state->unk199 = state->unk1;
@@ -179,17 +179,17 @@ static void func_800E3DDC(
     // changed is cleared only when every field but count is 0, so the clear never
     // changes anything.
     path->visited = 0;
-    path->cell = func_800E3D5C(state, test);
+    path->cardinalMask = getCardinalMoveMask(state, test);
 }
 
 int func_800E3EAC(
     func_800E78F4_t* state, int clockwise, int counter, func_800E3D5C_t test)
 {
-    func_800E78F4_path_t path = state->unk190;
+    func_800E78F4_path_t path = state->obstaclePath;
     int step;
     int direction;
 
-    func_800E3DDC(state, &path, test);
+    prepareObstaclePath(state, &path, test);
     step = path.clockwise ? 2 : -2;
     direction = (counter + (((clockwise + step) & 7) == counter ? step : 4)) & 7;
 
@@ -197,43 +197,43 @@ int func_800E3EAC(
         direction = (path.direction + step) & 7;
 
         if (!test(state, direction)) {
-            state->unk190 = path;
+            state->obstaclePath = path;
             return 0;
         }
     }
 
     path.direction = direction;
-    func_800E3CDC(state, &path);
+    resetPathCountdown(state, &path);
 
-    return func_800E3FB4(state, &path,
-        state->unk34.x == state->unk168.x
+    return activateObstaclePath(state, &path,
+        state->currentTile.x == state->goalTile.x
             ? 0
-            : state->unk34.x + (state->unk34.x < state->unk168.x),
-        state->unk34.z == state->unk168.z
+            : state->currentTile.x + (state->currentTile.x < state->goalTile.x),
+        state->currentTile.z == state->goalTile.z
             ? 0
-            : state->unk34.z + (state->unk34.z < state->unk168.z));
+            : state->currentTile.z + (state->currentTile.z < state->goalTile.z));
 }
 
-static int func_800E3FB4(
+static int activateObstaclePath(
     func_800E78F4_t* state, func_800E78F4_path_t* path, int boundX, int boundZ)
 {
     // The original ORs boundX in without a mask, so a boundX of 32 or more also sets
     // bits of boundZ.
     path->boundX = boundX;
     path->boundZ = boundZ | (boundX >> 5);
-    path->unk0 = 1;
-    state->unk190 = *path;
+    path->active = 1;
+    state->obstaclePath = *path;
 
     return 1;
 }
 
 int func_800E3FF4(func_800E78F4_t* state, int direction, int side, func_800E3D5C_t test)
 {
-    func_800E78F4_path_t path = state->unk190;
+    func_800E78F4_path_t path = state->obstaclePath;
     int step;
     int next;
 
-    func_800E3DDC(state, &path, test);
+    prepareObstaclePath(state, &path, test);
     step = path.clockwise ? 1 : -1;
 
     if (step != side) {
@@ -243,7 +243,7 @@ int func_800E3FF4(func_800E78F4_t* state, int direction, int side, func_800E3D5C
             next = (next - step * 2) & 7;
 
             if (!test(state, next)) {
-                state->unk190 = path;
+                state->obstaclePath = path;
                 return 0;
             }
         }
@@ -251,31 +251,31 @@ int func_800E3FF4(func_800E78F4_t* state, int direction, int side, func_800E3D5C
         direction = next;
     }
 
-    return func_800E4084(state, &path, direction);
+    return startAxisDetour(state, &path, direction);
 }
 
-static int func_800E4084(
+static int startAxisDetour(
     func_800E78F4_t* state, func_800E78F4_path_t* path, int direction)
 {
     path->direction = direction;
-    func_800E3CDC(state, path);
+    resetPathCountdown(state, path);
 
     if (path->direction & 2) {
-        return func_800E3FB4(
-            state, path, 0, state->unk34.z + (state->unk34.z < state->unk168.z));
+        return activateObstaclePath(state, path, 0,
+            state->currentTile.z + (state->currentTile.z < state->goalTile.z));
     }
 
-    return func_800E3FB4(
-        state, path, state->unk34.x + (state->unk34.x < state->unk168.x), 0);
+    return activateObstaclePath(state, path,
+        state->currentTile.x + (state->currentTile.x < state->goalTile.x), 0);
 }
 
 int func_800E40F0(func_800E78F4_t* state, int direction, func_800E3D5C_t test)
 {
-    func_800E78F4_path_t path = state->unk190;
+    func_800E78F4_path_t path = state->obstaclePath;
     int step;
     int next;
 
-    func_800E3DDC(state, &path, test);
+    prepareObstaclePath(state, &path, test);
     step = path.clockwise ? 2 : -2;
     next = (direction - step) & 7;
 
@@ -286,13 +286,13 @@ int func_800E40F0(func_800E78F4_t* state, int direction, func_800E3D5C_t test)
             next = (direction + 4) & 7;
 
             if (!test(state, next)) {
-                state->unk190 = path;
+                state->obstaclePath = path;
                 return 0;
             }
         }
     }
 
-    return func_800E4084(state, &path, next);
+    return startAxisDetour(state, &path, next);
 }
 
 int func_800E4180(func_800E78F4_t* state, int chance, int type, int slot)
@@ -585,14 +585,15 @@ int func_800E47E4(func_800E78F4_t* state, u_int target)
     }
 
     tile.value = target;
-    dx = tile.fields.x - state->unk34.x;
-    dz = tile.fields.z - state->unk34.z;
+    dx = tile.fields.x - state->currentTile.x;
+    dz = tile.fields.z - state->currentTile.z;
 
     if (state->unk15C < 16) {
         entity = D_800F4538[state->unk15C];
         // The original reads these positions unsigned.
-        angle = ratan2((u_short)state->unk4C.vx - (u_short)entity->unk0.position.vx,
-            (u_short)state->unk4C.vz - (u_short)entity->unk0.position.vz);
+        angle =
+            ratan2((u_short)state->worldPosition.vx - (u_short)entity->unk0.position.vx,
+                (u_short)state->worldPosition.vz - (u_short)entity->unk0.position.vz);
     } else {
         angle = D_800F4538[state->unk88]->unk0.facing;
     }
@@ -683,7 +684,7 @@ u_int probeBeyondObstacle(func_800E78F4_t* state, u_int target, int direction, i
     }
 
     tile.value = target;
-    actorHeight = getMovementTileHeight(state->unk34);
+    actorHeight = getMovementTileHeight(state->currentTile);
     rawHeight = getRawMovementTileHeight(tile.fields);
     if (rawHeight < 0) {
         return 0;
@@ -714,7 +715,8 @@ u_int probeBeyondObstacle(func_800E78F4_t* state, u_int target, int direction, i
             target = (target & 0xFF00FF00) | (nz << 16) | nx;
             tile.value = target;
 
-            if (checkMoveTransition(state, state->unk34, tile.fields, direction) <= 0
+            if (checkMoveTransition(state, state->currentTile, tile.fields, direction)
+                    <= 0
                 || checkMoveDestination(state, tile.fields) <= 0) {
                 return 0;
             }
@@ -732,14 +734,14 @@ u_int probeBeyondObstacle(func_800E78F4_t* state, u_int target, int direction, i
 void func_800E4B10(func_800E78F4_t* state)
 {
     state->unk228 = 0;
-    state->unk170 = state->unk34;
+    state->commandTile = state->currentTile;
     func_800DEEFC(state, 11);
 }
 
 void func_800E4B18(func_800E78F4_t* state)
 {
     state->unk228 = 0;
-    state->unk170 = state->unk34;
+    state->commandTile = state->currentTile;
     func_800DEEFC(state, 12);
 }
 
@@ -750,13 +752,14 @@ void func_800E4B2C(func_800E78F4_t* state, UNUSED int arg1)
         return;
     }
 
-    if (state->unk168.x == state->unk34.x && state->unk168.z == state->unk34.z) {
+    if (state->goalTile.x == state->currentTile.x
+        && state->goalTile.z == state->currentTile.z) {
         func_800E2CCC(state);
         return;
     }
 
-    state->unk17C = state->unk168.x * 128 + 64;
-    state->unk180 = state->unk168.z * 128 + 64;
+    state->unk17C = state->goalTile.x * 128 + 64;
+    state->unk180 = state->goalTile.z * 128 + 64;
     func_800E19FC(state);
 }
 
@@ -773,14 +776,14 @@ void func_800E4B70(func_800E78F4_t* state, int angle)
     }
 
     state->unk2 = 1;
-    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk0 = 0;
-    func_800E3600(state, angle & (ONE - 1), 1);
+    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->directionCheckMask = 0;
+    selectMovement(state, angle & (ONE - 1), 1);
 }
 
 void func_800E4BB8(func_800E78F4_t* state)
 {
-    state->unk190.unk0 = 0;
-    state->unk190.count = state->unk23 != 0 ? 30 : 0;
+    state->obstaclePath.active = 0;
+    state->obstaclePath.count = state->unk23 != 0 ? 30 : 0;
 }
 
 void func_800E4BD8(int bit)
@@ -840,7 +843,7 @@ void func_800E4C8C(func_800E78F4_t* state)
     }
 
     id = state->unk430[0]->unkC_0;
-    state->unk38 = state->unk34;
+    state->unk38 = state->currentTile;
     state->unk38.extra = id;
     state->unk40 = 900;
     state->unk3C = D_800F4538[id]->unk0.currentTile;
@@ -964,15 +967,17 @@ void func_800E4FE0(func_800E78F4_t* state, int arg1)
     // unk15A.
     state->unk15A = state->unk180 | (state->unk17C >> 16);
     func_800E50A0(state, 1,
-        ratan2(state->unk17C - state->unk4C.vx, state->unk180 - state->unk4C.vz));
+        ratan2(state->unk17C - state->worldPosition.vx,
+            state->unk180 - state->worldPosition.vz));
 }
 
 void func_800E5030(func_800E78F4_t* state, int range)
 {
-    int height = getMovementTileHeight(state->unk168);
+    int height = getMovementTileHeight(state->goalTile);
 
-    if (func_800E4660(state->unk168.x * 128 + 64 - state->unk4C.vx,
-            height - state->unk4C.vy, state->unk168.z * 128 + 64 - state->unk4C.vz)
+    if (func_800E4660(state->goalTile.x * 128 + 64 - state->worldPosition.vx,
+            height - state->worldPosition.vy,
+            state->goalTile.z * 128 + 64 - state->worldPosition.vz)
         < range * range) {
         func_800DEEFC(state, 0);
         return;
@@ -1035,7 +1040,7 @@ int func_800E5154(int id)
         return 2;
     }
 
-    return copy->unk64->x != copy->unk168.x || copy->unk64->z != copy->unk168.z;
+    return copy->unk64->x != copy->goalTile.x || copy->unk64->z != copy->goalTile.z;
 }
 
 static int func_800E5158(int id) { return D_800F58B8 != NULL && D_800F5878[id] != NULL; }
@@ -1046,7 +1051,7 @@ static void func_800E51C8(int id, func_800E78F4_t* copy)
     copy->unk88 = id;
     copy->unkB0 = 320;
     copy->moveRange = 3;
-    copy->unk190 = (func_800E78F4_path_t) { 0 };
+    copy->obstaclePath = (func_800E78F4_path_t) { 0 };
     copy->unk19A = 0;
     copy->unk29 = 3;
     copy->unk23 = 1;
@@ -1145,8 +1150,8 @@ void func_800E5308(void)
             --copy->unk156;
         }
 
-        if (copy->unk190.count != 0) {
-            --copy->unk190.count;
+        if (copy->obstaclePath.count != 0) {
+            --copy->obstaclePath.count;
         }
 
         copy->unk6 = 1;
@@ -1158,12 +1163,12 @@ void func_800E5308(void)
         // Potential bug in original, needs investigating.
         // The original clears the low two bits of byte 3 of the actor, the top byte of
         // next, which is 0x80 or 0 and so is left as it was.
-        copy->unk34 = entity->unk0.currentTile;
-        copy->unk4C = entity->unk0.position;
+        copy->currentTile = entity->unk0.currentTile;
+        copy->worldPosition = entity->unk0.position;
         x = entity->unk0.position.vx;
         z = entity->unk0.position.vz;
         copy->unk120 = ((z >> 6) << 16) | (x >> 6);
-        copy->unk132[0] = D_800F58B8[copy->unk34.z][copy->unk34.x] & 0xF;
+        copy->unk132[0] = D_800F58B8[copy->currentTile.z][copy->currentTile.x] & 0xF;
         copy->unk154[0] = copy->unk132[0];
         *VS_SCRATCH_AT(int*, 0x3D0) = 0;
 
@@ -1179,16 +1184,17 @@ void func_800E5308(void)
                 copy->unk17C = copy->unk160;
                 copy->unk180 = copy->unk162;
                 tile.value = (copy->unk160 >> 7) | ((copy->unk162 >> 7) << 16);
-                copy->unk168 = tile.fields;
+                copy->goalTile = tile.fields;
                 // Potential bug in original, needs investigating.
                 // The original also works out ratan2 of the offset to the target and
                 // passes it in $a1, which func_800E19FC does not take.
                 func_800E19FC(copy);
                 continue;
             }
-        } else if (copy->unk168.x != copy->unk34.x || copy->unk168.z != copy->unk34.z) {
+        } else if (copy->goalTile.x != copy->currentTile.x
+                   || copy->goalTile.z != copy->currentTile.z) {
             tile.value = (copy->unk160 >> 7) | ((copy->unk162 >> 7) << 16);
-            copy->unk168 = tile.fields;
+            copy->goalTile = tile.fields;
             func_800E50A0(copy, 0, 0);
             continue;
         }
@@ -1213,7 +1219,7 @@ VS_HIDDEN(func_800E4BD8);
 VS_HIDDEN(func_800E3C30);
 VS_HIDDEN(func_800E3C3C);
 VS_HIDDEN(func_800E3C48);
-VS_HIDDEN(func_800E3D5C);
+VS_HIDDEN(getCardinalMoveMask);
 VS_HIDDEN(func_800E3EAC);
 VS_HIDDEN(func_800E3FF4);
 VS_HIDDEN(func_800E40F0);

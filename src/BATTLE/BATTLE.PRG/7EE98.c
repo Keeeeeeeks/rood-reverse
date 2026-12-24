@@ -58,17 +58,18 @@ int func_800E7698(func_800E78F4_t* arg0)
 
     arg0->unk470 = 0;
     model->unk5B0_4 = motion->unkB < 14;
-    func_800E4660(0x7C0 - arg0->unk4C.vx, 0, 0x7C0 - arg0->unk4C.vz);
+    func_800E4660(0x7C0 - arg0->worldPosition.vx, 0, 0x7C0 - arg0->worldPosition.vz);
 
     switch (motion->unk2) {
     case 0:
         motion->unkA = 1;
-        angle = ratan2(arg0->unk4C.vx - 0x7C0, arg0->unk4C.vz - 0x7C0) & 0xFFF;
+        angle = ratan2(arg0->worldPosition.vx - 0x7C0, arg0->worldPosition.vz - 0x7C0)
+              & 0xFFF;
         motion->unk10 = (-angle + ONE * 3 / 4) & 0xFFF;
         motion->unkB = 0;
         ++motion->unk2;
-        motion->unk18 = arg0->unk4C.vx;
-        motion->unk1A = arg0->unk4C.vz;
+        motion->unk18 = arg0->worldPosition.vx;
+        motion->unk1A = arg0->worldPosition.vz;
         break;
     case 1:
         if (!D_800F17DC[motion->unkB][0] && !D_800F17DC[motion->unkB][1]) {
@@ -78,7 +79,8 @@ int func_800E7698(func_800E78F4_t* arg0)
             }
 
             motion->unk2 = 0;
-            angle = ratan2(0x7C0 - arg0->unk4C.vx, 0x7C0 - arg0->unk4C.vz) & 0xFFF;
+            angle = ratan2(0x7C0 - arg0->worldPosition.vx, 0x7C0 - arg0->worldPosition.vz)
+                  & 0xFFF;
             motion->unk0 = (-angle + ONE * 3 / 4) & 0xFFF;
             model->unk5B0_4 = 0;
             return 1;
@@ -87,10 +89,10 @@ int func_800E7698(func_800E78F4_t* arg0)
     }
 
     arg0->unk17C =
-        arg0->unk4C.vx * ONE + D_800F17DC[motion->unkB][0] * rcos(motion->unk10);
+        arg0->worldPosition.vx * ONE + D_800F17DC[motion->unkB][0] * rcos(motion->unk10);
     arg0->unk180 =
-        arg0->unk4C.vz * ONE + D_800F17DC[motion->unkB][0] * rsin(motion->unk10);
-    arg0->unk184 = (arg0->unk4C.vy + D_800F17DC[motion->unkB][1]) * ONE;
+        arg0->worldPosition.vz * ONE + D_800F17DC[motion->unkB][0] * rsin(motion->unk10);
+    arg0->unk184 = (arg0->worldPosition.vy + D_800F17DC[motion->unkB][1]) * ONE;
     func_800DEEFC(arg0, 8);
     motion->unk3 = 0;
     ++motion->unkB;
@@ -137,15 +139,18 @@ void func_800E7960(func_800E78F4_t* arg0)
     int difference;
 
     if (!motion->unk1C) {
-        int initialAngle = ratan2(0x7C0 - arg0->unk4C.vx, 0x7C0 - arg0->unk4C.vz) & 0xFFF;
+        int initialAngle =
+            ratan2(0x7C0 - arg0->worldPosition.vx, 0x7C0 - arg0->worldPosition.vz)
+            & 0xFFF;
 
         motion->unk0 = (-initialAngle + ONE * 3 / 4) & 0xFFF;
-        motion->unk12 = arg0->unk4C.vy;
+        motion->unk12 = arg0->worldPosition.vy;
         motion->unk1C = 1;
     }
 
     if (!motion->unk3) {
-        motion->unk4 = func_800E4660(0x7C0 - arg0->unk4C.vx, 0, 0x7C0 - arg0->unk4C.vz);
+        motion->unk4 = func_800E4660(
+            0x7C0 - arg0->worldPosition.vx, 0, 0x7C0 - arg0->worldPosition.vz);
         ++motion->unk3;
     }
 
@@ -185,7 +190,7 @@ void func_800E7960(func_800E78F4_t* arg0)
     center[2] = 0x7C0 * ONE;
     playerAngle = ratan2(
         0x7C0 - D_800F4538[0]->unk0.position.vx, 0x7C0 - D_800F4538[0]->unk0.position.vz);
-    currentAngle = ratan2(0x7C0 - arg0->unk4C.vx, 0x7C0 - arg0->unk4C.vz);
+    currentAngle = ratan2(0x7C0 - arg0->worldPosition.vx, 0x7C0 - arg0->worldPosition.vz);
 
     if (func_800E78F4(arg0) && func_800D826C(arg0)) {
         heading = playerAngle;
@@ -352,7 +357,7 @@ int func_800E7F8C(func_800E78F4_t* arg0)
                     temp_a1->unk8 = 0x80;
                 }
 
-                temp_s0->unk12 = arg0->unk4C.vy;
+                temp_s0->unk12 = arg0->worldPosition.vy;
                 arg0->unk470 = temp_s0->unk17;
                 temp_s0->unk16 = 0;
             } else {

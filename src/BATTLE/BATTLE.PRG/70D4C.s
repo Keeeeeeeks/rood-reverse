@@ -438,7 +438,7 @@ glabel findBlockingActor
      addu      $v0, $v1, $zero
 endlabel findBlockingActor
 
-glabel func_800D9B6C
+glabel canTakeTerrainStep
     lui        $a2, (0x1F8003D1 >> 16)
     lbu        $t0, (0x1F8003D0 & 0xFFFF)($a2)
     mtc2       $a1, $4
@@ -603,7 +603,7 @@ glabel func_800D9B6C
     lw         $s1, 0x18($sp)
     jr         $ra
      addu      $sp, 0x20
-endlabel func_800D9B6C
+endlabel canTakeTerrainStep
 
 glabel func_800D9DD8
     lw         $a1, 0x68($a0)
@@ -624,4 +624,3 @@ glabel func_800D9DD8
     bgez       $zero, func_800DD7CC
      addu      $a1, $a0, 0x134
 endlabel func_800D9DD8
-

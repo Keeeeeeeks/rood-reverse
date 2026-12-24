@@ -105,11 +105,12 @@ int func_800D9E18(func_800E78F4_t* arg0, func_800DCAA0_t* arg1)
             }
         }
 
-        x = arg0->unk168.x * 128 + 64;
-        z = arg0->unk168.z * 128 + 64;
+        x = arg0->goalTile.x * 128 + 64;
+        z = arg0->goalTile.z * 128 + 64;
         y = func_800E42D4(x, z);
 
-        if (func_800E4660(x - arg0->unk4C.vx, y - arg0->unk4C.vy, z - arg0->unk4C.vz)
+        if (func_800E4660(x - arg0->worldPosition.vx, y - arg0->worldPosition.vy,
+                z - arg0->worldPosition.vz)
             <= 65535) {
             arg0->unk15C = id;
             func_800DB5B8(arg0, arg0->unk134, 2);
@@ -338,8 +339,9 @@ int func_800DA738(func_800E78F4_t* arg0)
         int angle =
             ratan2(point.x * 128 - (x = D_800F4538[target]->unk0.position.vx - 64),
                 point.z * 128 - (z = D_800F4538[target]->unk0.position.vz - 64));
-        int heading = ratan2(arg0->unk4C.vx - D_800F4538[target]->unk0.position.vx,
-            arg0->unk4C.vz - D_800F4538[target]->unk0.position.vz);
+        int heading =
+            ratan2(arg0->worldPosition.vx - D_800F4538[target]->unk0.position.vx,
+                arg0->worldPosition.vz - D_800F4538[target]->unk0.position.vz);
         int cosAngle = rcos(angle);
         int cosHeading = rcos(heading);
         int sinAngle = rsin(angle);
@@ -557,7 +559,7 @@ void func_800DAED0(void)
 
             if (player != NULL) {
                 if (D_800F4538[0]->unk0.unkA_3 != 0
-                    && D_800F4538[0]->unk0.position.vy > state->unk4C.vy) {
+                    && D_800F4538[0]->unk0.position.vy > state->worldPosition.vy) {
                     offset = -player->collisionHeight;
                 } else {
                     offset = D_800F5878[0]->unk82;
@@ -566,7 +568,7 @@ void func_800DAED0(void)
                 offset = -0x40;
             }
 
-            state->unk1E4[0] = func_800E4624(&state->unk4C,
+            state->unk1E4[0] = func_800E4624(&state->worldPosition,
                 &vs_battle_actors[0]->unk44->position, state->unk82, offset);
             func_800DAD9C(state);
         } else {
@@ -576,9 +578,9 @@ void func_800DAED0(void)
             *(short*)&state->unkA[2] = 0;
             state->unk15C = 0x10;
             VS_TILE_CLEAR(state->unk48);
-            tile =
-                (*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[state->unk34.z][state->unk34.x]
-                & 15;
+            tile = (*VS_SCRATCH_AT(u_short(**)[32],
+                       0x3C0))[state->currentTile.z][state->currentTile.x]
+                 & 15;
             state->unk154[0] = tile;
             state->unk132[0] = tile;
             *VS_SCRATCH_AT(int*, 0x3D0) = 0;
@@ -594,14 +596,15 @@ int func_800DB0BC(func_800E78F4_t* arg0)
         return 0;
     }
 
-    if ((arg0->unk34.x == arg0->unk38.x) && (arg0->unk34.z == arg0->unk38.z)) {
+    if ((arg0->currentTile.x == arg0->unk38.x)
+        && (arg0->currentTile.z == arg0->unk38.z)) {
         arg0->unk2 = 1;
 
         if (!arg0->unkFA) {
             u_char directions[4];
             vs_TilePosition probe;
-            u_int angle = ratan2(arg0->unk4C.vx - arg0->unk168.x * 128 - 64,
-                arg0->unk4C.vz - arg0->unk168.z * 128 - 64);
+            u_int angle = ratan2(arg0->worldPosition.vx - arg0->goalTile.x * 128 - 64,
+                arg0->worldPosition.vz - arg0->goalTile.z * 128 - 64);
             u_int quadrant;
             int first;
             int second;
@@ -633,10 +636,10 @@ int func_800DB0BC(func_800E78F4_t* arg0)
             *(u_int*)&probe = 0;
 
             for (i = 0; i < 4; ++i) {
-                probe.x =
-                    arg0->unk34.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[directions[i]].dx;
-                probe.z =
-                    arg0->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[directions[i]].dz;
+                probe.x = arg0->currentTile.x
+                        + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[directions[i]].dx;
+                probe.z = arg0->currentTile.z
+                        + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[directions[i]].dz;
 
                 if (checkMoveDestination(arg0, probe) > 0) {
                     arg0->unkFA = i;
@@ -654,15 +657,15 @@ int func_800DB0BC(func_800E78F4_t* arg0)
             return 0;
         }
 
-        arg0->unk168.x =
-            arg0->unk34.x
+        arg0->goalTile.x =
+            arg0->currentTile.x
             + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg0->unk118[arg0->unkFA - 1]].dx;
-        arg0->unk168.z =
-            arg0->unk34.z
+        arg0->goalTile.z =
+            arg0->currentTile.z
             + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg0->unk118[arg0->unkFA - 1]].dz;
         arg0->unk15C = arg0->unkFB;
 
-        if (checkMoveDestination(arg0, arg0->unk168) > 0) {
+        if (checkMoveDestination(arg0, arg0->goalTile) > 0) {
             func_800E50A0(arg0, 0, 0);
         } else {
             ++arg0->unkFA;

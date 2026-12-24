@@ -85,7 +85,7 @@ alabel func_800E3C48
      nop
 endlabel func_800E3C30
 
-glabel func_800E3CDC
+glabel resetPathCountdown
     lw         $t0, 0x194($a0)
     lui        $a3, (0xFF00FF >> 16)
     lw         $t1, 0x34($a0)
@@ -121,9 +121,9 @@ glabel func_800E3CDC
     and        $a1, $v1
     jr         $ra
      or        $v0, $a1, $v0
-endlabel func_800E3CDC
+endlabel resetPathCountdown
 
-glabel func_800E3D5C
+glabel getCardinalMoveMask
     addu       $v1, $a1, $zero
     mtc2       $ra, $25
     mtc2       $a0, $12
@@ -156,9 +156,9 @@ glabel func_800E3D5C
     or         $a0, $a2
     jr         $ra
      or        $v0, $a0, $v0
-endlabel func_800E3D5C
+endlabel getCardinalMoveMask
 
-glabel func_800E3DDC
+glabel prepareObstaclePath
     lbu        $a3, 0x1($a0)
     addu       $sp, -0x10
     sw         $s0, 0x0($sp)
@@ -201,7 +201,7 @@ glabel func_800E3DDC
   1:
     addu       $a1, $s2, $zero
     lw         $s2, 0x8($sp)
-    jal        func_800E3D5C
+    jal        getCardinalMoveMask
      addu      $a0, $s0, $zero
     lw         $s0, 0x0($sp)
     li         $v1, 0xFFC30FFF
@@ -212,7 +212,7 @@ glabel func_800E3DDC
     lw         $s1, 0x4($sp)
     jr         $ra
      addu      $sp, 0x10
-endlabel func_800E3DDC
+endlabel prepareObstaclePath
 
 glabel func_800E3EAC
     addu       $sp, -0x1C
@@ -228,7 +228,7 @@ glabel func_800E3EAC
     lw         $a1, 0x190($s0)
     sw         $ra, 0x14($sp)
     sw         $s5, 0x18($sp)
-    jal        func_800E3DDC
+    jal        prepareObstaclePath
      addu      $a2, $a3, $zero
     addu       $s4, $v0, $zero
     sll        $t1, $s4, 27
@@ -263,7 +263,7 @@ glabel func_800E3EAC
     and        $s4, $v1
     sll        $t0, $s5, 1
     or         $a1, $s4, $t0
-    jal        func_800E3CDC
+    jal        resetPathCountdown
      addu      $a0, $s0, $zero
     lw         $t0, 0x34($s0)
     addu       $s4, $v0, $zero
@@ -320,7 +320,7 @@ glabel func_800E3FF4
     addu       $s3, $a3, $zero
     sw         $ra, 0x14($sp)
     sw         $s5, 0x18($sp)
-    jal        func_800E3DDC
+    jal        prepareObstaclePath
      addu      $a2, $a3, $zero
     addu       $s4, $v0, $zero
     sll        $t1, $s4, 27
@@ -350,7 +350,7 @@ glabel func_800E3FF4
     and        $s4, $v1
     addu       $a0, $s0, $zero
     sll        $a3, $s5, 1
-    jal        func_800E3CDC
+    jal        resetPathCountdown
      or        $a1, $s4, $a3
     lw         $t0, 0x34($s0)
     addu       $s4, $v0, $zero
@@ -387,7 +387,7 @@ alabel func_800E40F0
     addu       $s1, $a1, $zero
     lw         $a1, 0x190($a0)
     addu       $s3, $a2, $zero
-    jal        func_800E3DDC
+    jal        prepareObstaclePath
      addu      $s0, $a0, $zero
     addu       $s4, $v0, $zero
     sll        $t1, $s4, 27
@@ -1126,7 +1126,7 @@ alabel func_800E4B70
   40:
      add       $a2, $zero, 0x1
     sb         $a2, 0x2($a0)
-    bgez       $zero, func_800E3600
+    bgez       $zero, selectMovement
      sb        $zero, (0x1F8003D0 & 0xFFFF)($v1)
     lw         $ra, 0x10($sp)
     addu       $sp, 0x20

@@ -16,8 +16,8 @@ static void setCommandTile(Actor* actor, vs_TilePosition* tile)
 
 static int isCornerBlocked(func_800E78F4_t* arg0, int dx, int dz, int checkHeight)
 {
-    int tileX = arg0->unk34.x;
-    int tileZ = arg0->unk34.z;
+    int tileX = arg0->currentTile.x;
+    int tileZ = arg0->currentTile.z;
     int direction = ((signed char (*)[4])0x1F8003E0)[dz][dx];
     u_short(*map)[32];
     int blockedDirections;
@@ -29,7 +29,7 @@ static int isCornerBlocked(func_800E78F4_t* arg0, int dx, int dz, int checkHeigh
     }
 
     if (!checkHeight) {
-        return func_800E4690(arg0->unk34, direction);
+        return func_800E4690(arg0->currentTile, direction);
     }
 
     map = *(u_short(**)[32])0x1F8003BC;
@@ -46,17 +46,18 @@ static void func_800DF4EC(func_800E78F4_t* arg0, Actor* actor)
     int worldZ;
 
     actor->unk9 = 23;
-    setCommandTile(actor, &arg0->unk170);
+    setCommandTile(actor, &arg0->commandTile);
 
-    worldX = arg0->unk170.x * 128 + 64;
-    worldZ = arg0->unk170.z * 128 + 64;
+    worldX = arg0->commandTile.x * 128 + 64;
+    worldZ = arg0->commandTile.z * 128 + 64;
 
-    setVector(&arg0->unk174, worldX, func_800E42D4(worldX, worldZ), worldZ);
+    setVector(&arg0->commandPosition, worldX, func_800E42D4(worldX, worldZ), worldZ);
 
     // The original zero-extends vx and vz here, probably a bug so they are signed here.
-    actor->commandArgs.s32[1] = ratan2(arg0->unk4C.vx - worldX, arg0->unk4C.vz - worldZ);
+    actor->commandArgs.s32[1] =
+        ratan2(arg0->worldPosition.vx - worldX, arg0->worldPosition.vz - worldZ);
 
-    func_800E4C1C(arg0->unk170.x, arg0->unk170.z);
+    func_800E4C1C(arg0->commandTile.x, arg0->commandTile.z);
 }
 
 void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
@@ -159,8 +160,8 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
         // Potential bug in original, needs investigating.
         // The second argument is the difference of the surface bytes shifted left by 24,
         // where the difference of the z bytes would be expected.
-        angle = ratan2(arg0->unk34.x - arg0->unk168.x,
-            (arg0->unk34.surface - arg0->unk168.surface) << 24);
+        angle = ratan2(arg0->currentTile.x - arg0->goalTile.x,
+            (arg0->currentTile.surface - arg0->goalTile.surface) << 24);
         break;
 
     case 7:
@@ -184,14 +185,14 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
 
     case 11:
         actor->unk9 = 21;
-        setCommandTile(actor, &arg0->unk170);
-        func_800E4C1C(arg0->unk170.x, arg0->unk170.z);
+        setCommandTile(actor, &arg0->commandTile);
+        func_800E4C1C(arg0->commandTile.x, arg0->commandTile.z);
         return;
 
     case 12:
         actor->unk9 = 22;
-        worldX = arg0->unk170.x * 128 + 64;
-        worldZ = arg0->unk170.z * 128 + 64;
+        worldX = arg0->commandTile.x * 128 + 64;
+        worldZ = arg0->commandTile.z * 128 + 64;
         actor->commandArgs.u16[0] = worldX;
         actor->commandArgs.u16[1] = func_800E42D4(worldX, worldZ) + arg0->unkBE;
         actor->commandArgs.u16[2] = worldZ;
@@ -202,8 +203,8 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
         return;
 
     case 14:
-        from = getMovementTileHeight(arg0->unk34);
-        to = getMovementTileHeight(arg0->unk170);
+        from = getMovementTileHeight(arg0->currentTile);
+        to = getMovementTileHeight(arg0->commandTile);
 
         if (ABS(to - from) < arg0->unkB0) {
             actor->unk9 = 11;
@@ -218,12 +219,12 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
             actor->unk9 = 11;
         }
 
-        setCommandTile(actor, &arg0->unk170);
+        setCommandTile(actor, &arg0->commandTile);
 
-        worldX = arg0->unk170.x * 128 + 64;
-        worldZ = arg0->unk170.z * 128 + 64;
+        worldX = arg0->commandTile.x * 128 + 64;
+        worldZ = arg0->commandTile.z * 128 + 64;
 
-        setVector(&arg0->unk174, worldX, func_800E42D4(worldX, worldZ), worldZ);
+        setVector(&arg0->commandPosition, worldX, func_800E42D4(worldX, worldZ), worldZ);
 
         if (arg0->unk1 && (arg0->unk224 & 0x84)) {
             speed = arg0->unk226;
@@ -240,8 +241,8 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
 
         actor->commandArgs.s32[1] = speed;
 
-        if ((actor->id != 0) && (arg0->unk170.surface == 0)) {
-            func_800E4C1C(arg0->unk170.x, arg0->unk170.z);
+        if ((actor->id != 0) && (arg0->commandTile.surface == 0)) {
+            func_800E4C1C(arg0->commandTile.x, arg0->commandTile.z);
         }
         return;
 
@@ -299,14 +300,14 @@ void func_800DEEFC(func_800E78F4_t* arg0, int arg1)
         return;
     }
 
-    tileX = arg0->unk34.x;
-    tileZ = arg0->unk34.z;
+    tileX = arg0->currentTile.x;
+    tileZ = arg0->currentTile.z;
     radius = arg0->unk92;
     checkHeight = *(int*)0x1F8003F4;
 
     // The original zero-extends vx and vz here, probably a bug so they are signed here.
-    posX = arg0->unk4C.vx;
-    posZ = arg0->unk4C.vz;
+    posX = arg0->worldPosition.vx;
+    posZ = arg0->worldPosition.vz;
 
     nextX = posX + ((rcos(angle) * speed) >> 12);
     nextZ = posZ + ((rsin(angle) * speed) >> 12);

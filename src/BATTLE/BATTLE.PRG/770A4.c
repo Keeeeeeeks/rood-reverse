@@ -51,7 +51,7 @@ void func_800DF8A4(func_800E78F4_t* arg0)
     vs_TilePosition pos;
     int i;
 
-    if (arg0->unk34.surface < 2) {
+    if (arg0->currentTile.surface < 2) {
         vs_TilePosition none = { 0xFF, 0xFF, 0xFF, 0xFF };
 
         arg0->unk19C = none;
@@ -73,7 +73,7 @@ void func_800DF8A4(func_800E78F4_t* arg0)
             arg0->unk19C = none;
             arg0->unk19B = 0;
             func_800E4BD8((i >> 1) + 2);
-            arg0->unk170 = pos;
+            arg0->commandTile = pos;
             func_800DEEFC(arg0, 0xE);
             return;
         }
@@ -164,7 +164,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
     Route route;
     RoutePair* pair;
 
-    position = arg0->unk34;
+    position = arg0->currentTile;
     pair = (RoutePair*)routes;
     pair->raw = (*VS_SCRATCH_AT(u_int**, 0x3F4))[area * 16 + index];
 
@@ -211,7 +211,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
                     }
 
                     func_800DF9A8(&candidate, &arg0->unk19C);
-                    arg0->unk170 = candidate;
+                    arg0->commandTile = candidate;
                     return 14;
                 }
             }
@@ -244,9 +244,9 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
                     arg0->unk180 = candidate.z * 128 + 64;
                 }
 
-                arg0->unk18A =
-                    ratan2(arg0->unk4C.vx - arg0->unk17C, arg0->unk4C.vz - arg0->unk180)
-                    & 0xFFF;
+                arg0->unk18A = ratan2(arg0->worldPosition.vx - arg0->unk17C,
+                                   arg0->worldPosition.vz - arg0->unk180)
+                             & 0xFFF;
                 arg0->unk13A = arg0->unk13C;
                 return 4;
             }
@@ -257,7 +257,7 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
 
         stop:
             candidate.surface = 0;
-            arg0->unk170 = candidate;
+            arg0->commandTile = candidate;
             return 14;
         } else {
             u_char* table = D_800F175C;
@@ -322,15 +322,16 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
             return 6;
         }
 
-        *(u_int*)&arg0->unk168 = (route.z << 16) | route.x;
+        *(u_int*)&arg0->goalTile = (route.z << 16) | route.x;
         return 6;
     }
 
     x = position.x;
 
     if (count == 1) {
-        *(u_int*)&arg0->unk168 = (routes[0].z << 16) | routes[0].x;
-        if ((arg0->unk168.x != arg0->unk34.x) || (arg0->unk168.z != arg0->unk34.z)) {
+        *(u_int*)&arg0->goalTile = (routes[0].z << 16) | routes[0].x;
+        if ((arg0->goalTile.x != arg0->currentTile.x)
+            || (arg0->goalTile.z != arg0->currentTile.z)) {
             return 6;
         }
     } else {
@@ -344,13 +345,14 @@ int func_800DFBCC(func_800E78F4_t* arg0, int index, int area)
 
         if (distances[0] < distances[1]) {
         first:
-            *(u_int*)&arg0->unk168 = (routes[0].z << 16) | routes[0].x;
+            *(u_int*)&arg0->goalTile = (routes[0].z << 16) | routes[0].x;
         } else {
         second:
-            *(u_int*)&arg0->unk168 = (routes[1].z << 16) | routes[1].x;
+            *(u_int*)&arg0->goalTile = (routes[1].z << 16) | routes[1].x;
         }
 
-        if ((arg0->unk168.x != arg0->unk34.x) || (arg0->unk168.z != arg0->unk34.z)) {
+        if ((arg0->goalTile.x != arg0->currentTile.x)
+            || (arg0->goalTile.z != arg0->currentTile.z)) {
             return 6;
         }
     }
@@ -376,10 +378,10 @@ int func_800E02B4(func_800E78F4_t* arg0, int arg1, int arg2)
         return VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->actorHit[arg1];
     }
 
-    x = arg0->unk4C.vx
+    x = arg0->worldPosition.vx
       + arg2 * (arg0->maxStepDistance * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dx);
-    y = arg0->unk4C.vy;
-    z = arg0->unk4C.vz
+    y = arg0->worldPosition.vy;
+    z = arg0->worldPosition.vz
       + arg2 * (arg0->maxStepDistance * VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dz);
 
     for (i = func_8008D2C0(points) - 1; i != -1; --i) {
@@ -445,33 +447,33 @@ int func_800E02B4(func_800E78F4_t* arg0, int arg1, int arg2)
     return 0;
 }
 
-int func_800E0678(func_800E78F4_t* arg0, int arg1)
+int canEnterAdjacentTile(func_800E78F4_t* state, int direction)
 {
-    if ((VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk0 >> arg1) & 1) {
-        return (VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk1 & (1 << arg1)) > 0;
+    if ((VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->directionCheckMask >> direction) & 1) {
+        return (VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->passableMask & (1 << direction)) > 0;
     }
 
-    if (!func_800E02B4(arg0, arg1, 1)) {
-        int x = arg0->unk34.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dx;
-        int z = arg0->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dz;
+    if (!func_800E02B4(state, direction, 1)) {
+        int x = state->currentTile.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dx;
+        int z = state->currentTile.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dz;
 
         if (x <= D_800F58BC->unk0 && x >= D_800F58BC->unk2 && z <= D_800F58BC->unk1
             && z >= D_800F58BC->unk3
             && !((*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[z][x] & 0x40)
-            && (arg0->unk38.x != x || arg0->unk38.z != z)) {
+            && (state->unk38.x != x || state->unk38.z != z)) {
             if (D_800F58BC->unk14
-                && getMovementHeight(x, z) + arg0->unkBE < D_800F58BC->unk14) {
+                && getMovementHeight(x, z) + state->unkBE < D_800F58BC->unk14) {
                 return 0;
             }
 
-            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk0 |= 1 << arg1;
-            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk1 |= 1 << arg1;
+            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->directionCheckMask |= 1 << direction;
+            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->passableMask |= 1 << direction;
             return 1;
         }
     }
 
-    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk0 |= 1 << arg1;
-    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk1 &= ~(1 << arg1);
+    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->directionCheckMask |= 1 << direction;
+    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->passableMask &= ~(1 << direction);
     return 0;
 }
 
@@ -485,10 +487,10 @@ int func_800E0850(func_800E78F4_t* arg0, u_int arg1)
     }
     arg1 = (arg1 >> 9) & 6;
     while (--count != -1) {
-        if (func_800E0678(arg0, arg1) != 0) {
+        if (canEnterAdjacentTile(arg0, arg1) != 0) {
             int h = getMovementHeight(
-                arg0->unk34.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dx,
-                arg0->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dz);
+                arg0->currentTile.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dx,
+                arg0->currentTile.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[arg1].dz);
             if (h < min) {
                 min = h;
             }
@@ -503,7 +505,7 @@ int func_800E0918(func_800E78F4_t* arg0, int arg1, int arg2)
     void (*callback)(func_800E78F4_t*, int) = arg2 ? func_800E4B2C : func_800E4B70;
 
     if (arg0->unk15E & 6) {
-        u_int distance = func_800E45F4(arg0->unk168, arg0->unk34);
+        u_int distance = func_800E45F4(arg0->goalTile, arg0->currentTile);
 
         if (arg2 && distance < 16) {
             if (!(arg0->unk58->unk0.unkA_5 << 21)) {
@@ -511,10 +513,10 @@ int func_800E0918(func_800E78F4_t* arg0, int arg1, int arg2)
                 return 1;
             }
         } else if (D_800F58BC->unk14
-                   && getMovementTileHeight(arg0->unk34) + arg0->unkBE
+                   && getMovementTileHeight(arg0->currentTile) + arg0->unkBE
                           < D_800F58BC->unk14) {
             if (arg0->unk58->unk0.unkA_5 << 21) {
-                if (checkMoveDestination(arg0, arg0->unk34) > 0) {
+                if (checkMoveDestination(arg0, arg0->currentTile) > 0) {
                     func_800E678C(arg0);
                     func_800E4B10(arg0);
                     return 1;
@@ -553,13 +555,13 @@ void func_800E0A68(func_800E78F4_t* state, int action)
         return;
     }
 
-    x = state->unk168.x * 128 + 64;
-    z = state->unk168.z * 128 + 64;
-    angle = ratan2(state->unk4C.vx - x, state->unk4C.vz - z);
+    x = state->goalTile.x * 128 + 64;
+    z = state->goalTile.z * 128 + 64;
+    angle = ratan2(state->worldPosition.vx - x, state->worldPosition.vz - z);
     angle &= 0xFFF;
 
-    if (state->unk0 && (func_800E45F4(state->unk34, state->unk168) < 2)
-        && ((*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[state->unk168.z][state->unk168.x]
+    if (state->unk0 && (func_800E45F4(state->currentTile, state->goalTile) < 2)
+        && ((*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[state->goalTile.z][state->goalTile.x]
             & 0x40)) {
         int centerZ;
         int centerAngle;
@@ -568,7 +570,7 @@ void func_800E0A68(func_800E78F4_t* state, int action)
         int offsetX;
         int offsetZ;
         int actorY = D_800F4538[state->unkE5]->unk0.position.vy;
-        int rise = getMovementTileHeight(state->unk34);
+        int rise = getMovementTileHeight(state->currentTile);
 
         if (actorY >= rise) {
             selectedHeight = rise + state->unkBE;
@@ -578,26 +580,27 @@ void func_800E0A68(func_800E78F4_t* state, int action)
             selectedHeight = (short)actorY;
         }
 
-        rise = selectedHeight - state->unk4C.vy;
+        rise = selectedHeight - state->worldPosition.vy;
 
         if (ABS(rise) < step) {
-            angle = state->unk34.x * 128 + 64;
-            centerZ = state->unk34.z * 128 + 64;
-            centerAngle = ratan2(state->unk4C.vx - angle, state->unk4C.vz - centerZ);
+            angle = state->currentTile.x * 128 + 64;
+            centerZ = state->currentTile.z * 128 + 64;
+            centerAngle = ratan2(
+                state->worldPosition.vx - angle, state->worldPosition.vz - centerZ);
             state->unk184 = selectedHeight * ONE;
             heading = (-centerAngle + ONE * 3 / 4) & 0xFFF;
-            offsetX = state->unk4C.vx - angle;
+            offsetX = state->worldPosition.vx - angle;
 
             if (ABS(offsetX) < step) {
                 state->unk17C = angle * ONE;
             } else {
-                state->unk17C = (state->unk4C.vx * ONE) + step * rcos(heading);
+                state->unk17C = (state->worldPosition.vx * ONE) + step * rcos(heading);
             }
 
-            offsetZ = state->unk4C.vz - centerZ;
+            offsetZ = state->worldPosition.vz - centerZ;
             state->unk180 = ABS(offsetZ) < step
                               ? centerZ * ONE
-                              : (state->unk4C.vz * ONE) + step * rsin(heading);
+                              : (state->worldPosition.vz * ONE) + step * rsin(heading);
             func_800DEEFC(state, 8);
             return;
         }
@@ -614,7 +617,8 @@ void func_800E0A68(func_800E78F4_t* state, int action)
         return;
     }
 
-    if ((state->unk34.x == state->unk168.x) && (state->unk34.z == state->unk168.z)) {
+    if ((state->currentTile.x == state->goalTile.x)
+        && (state->currentTile.z == state->goalTile.z)) {
         int floorY;
         int tileX;
         int deltaX;
@@ -630,26 +634,27 @@ void func_800E0A68(func_800E78F4_t* state, int action)
         floorY = state->unkBE;
         actor = D_800F4538[state->unkE5];
 
-        if (!((*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[state->unk168.z][state->unk168.x]
+        if (!((*VS_SCRATCH_AT(
+                  u_short(**)[32], 0x3C0))[state->goalTile.z][state->goalTile.x]
                 & 0x20)) {
-            floorY += getMovementTileHeight(state->unk168);
+            floorY += getMovementTileHeight(state->goalTile);
         }
 
-        tileX = state->unk168.x * 128;
-        deltaX = state->unk4C.vx - 64;
+        tileX = state->goalTile.x * 128;
+        deltaX = state->worldPosition.vx - 64;
         state->unk17C = tileX - deltaX;
-        tileZ = state->unk168.z * 128;
-        deltaZ = state->unk4C.vz - 64;
+        tileZ = state->goalTile.z * 128;
+        deltaZ = state->worldPosition.vz - 64;
         state->unk180 = tileZ - deltaZ;
-        state->unk184 = floorY - state->unk4C.vy;
+        state->unk184 = floorY - state->worldPosition.vy;
 
-        if ((state->unk168.x == actor->unk0.currentTile.x)
-            && (state->unk168.z == actor->unk0.currentTile.z)) {
+        if ((state->goalTile.x == actor->unk0.currentTile.x)
+            && (state->goalTile.z == actor->unk0.currentTile.z)) {
             state->unk184 = actor->unk0.position.vy - (actor->menuCameraHeightOffset >> 1)
-                          - state->unk4C.vy;
+                          - state->worldPosition.vy;
         }
 
-        if ((state->unk184 > 0) && (floorY < state->unk4C.vy + step)) {
+        if ((state->unk184 > 0) && (floorY < state->worldPosition.vy + step)) {
             state->unk184 = 0;
         }
 
@@ -665,13 +670,13 @@ void func_800E0A68(func_800E78F4_t* state, int action)
         return;
     }
 
-    func_800E3600(state, angle, 2);
+    selectMovement(state, angle, 2);
 
     switch (*VS_SCRATCH_AT(int*, 0x3C8)) {
     case 5:
         angle = state->unk188 * (ONE / 8);
 
-        if (func_800E0850(state, angle) + state->unkBE < state->unk4C.vy) {
+        if (func_800E0850(state, angle) + state->unkBE < state->worldPosition.vy) {
         fall:
             state->unk184 = -ONE;
             state->unk180 = 0;
@@ -703,10 +708,10 @@ void func_800E0A68(func_800E78F4_t* state, int action)
         int diff;
         int offset;
 
-        height = getMovementTileHeight(state->unk168) + state->unkBE;
-        px = *(u_int*)&state->unk4C & 0xFFFF;
-        py = (int)*(u_int*)&state->unk4C >> 16;
-        pz = state->unk4C.vz;
+        height = getMovementTileHeight(state->goalTile) + state->unkBE;
+        px = *(u_int*)&state->worldPosition & 0xFFFF;
+        py = (int)*(u_int*)&state->worldPosition >> 16;
+        pz = state->worldPosition.vz;
         ground = func_800E6A6C(px, pz, x, z) + state->unkBC;
 
         if (D_800F58BC->unk14) {
@@ -801,7 +806,7 @@ void func_800E1238(func_800E78F4_t* arg0, int arg1)
     }
 
     arg0->unk7 = 1;
-    func_800E3600(arg0, arg1, 3);
+    selectMovement(arg0, arg1, 3);
 
     if (*VS_SCRATCH_AT(int*, 0x3C8) != 5 && *VS_SCRATCH_AT(int*, 0x3C8) != 7) {
         func_800E678C(arg0);
@@ -817,7 +822,7 @@ void func_800E1238(func_800E78F4_t* arg0, int arg1)
     c = rcos(angle);
     s = rsin(angle);
 
-    if (func_800E0850(arg0, arg1) + arg0->unkBE < arg0->unk4C.vy) {
+    if (func_800E0850(arg0, arg1) + arg0->unkBE < arg0->worldPosition.vy) {
         arg0->unk184 = -ONE;
         arg0->unk180 = 0;
         arg0->unk17C = 0;
@@ -867,29 +872,30 @@ void func_800E1388(func_800E78F4_t* arg0, vs_TilePosition arg1, int arg2, u_int 
         dest.z = D_800F58BC->unk1;
     }
 
-    arg0->unk168 = dest;
+    arg0->goalTile = dest;
 }
 
 void func_800E153C(func_800E78F4_t* arg0, int arg1)
 {
     int distance = arg0->unkB4;
 
-    if ((arg0->unk34.x != arg0->unk168.x) || (arg0->unk34.z != arg0->unk168.z)) {
-        int angle = ratan2(arg0->unk4C.vx - arg0->unk168.x * 128 - 64,
-            arg0->unk4C.vz - arg0->unk168.z * 128 - 64);
+    if ((arg0->currentTile.x != arg0->goalTile.x)
+        || (arg0->currentTile.z != arg0->goalTile.z)) {
+        int angle = ratan2(arg0->worldPosition.vx - arg0->goalTile.x * 128 - 64,
+            arg0->worldPosition.vz - arg0->goalTile.z * 128 - 64);
 
-        if (func_800E4660(arg0->unk168.x * 128 - arg0->unk4C.vx + 64, 0,
-                arg0->unk168.z * 128 - arg0->unk4C.vz + 64)
+        if (func_800E4660(arg0->goalTile.x * 128 - arg0->worldPosition.vx + 64, 0,
+                arg0->goalTile.z * 128 - arg0->worldPosition.vz + 64)
             > distance * distance) {
-            func_800E1388(arg0, arg0->unk34, angle, distance);
+            func_800E1388(arg0, arg0->currentTile, angle, distance);
         }
 
         if ((arg0->unk15E & 6)
-            && (arg0->unkD || func_800E45F4(arg0->unk168, arg0->unk34) < 16)) {
+            && (arg0->unkD || func_800E45F4(arg0->goalTile, arg0->currentTile) < 16)) {
             vs_TilePosition tile = arg0->unk48;
 
             if ((int)((tile.x | tile.surface << 8 | tile.z << 16) << 8) >= 0) {
-                arg0->unk168 = tile;
+                arg0->goalTile = tile;
             }
 
             func_800E4B2C(arg0, angle);
@@ -898,17 +904,17 @@ void func_800E153C(func_800E78F4_t* arg0, int arg1)
 
         if (++arg0->unk8C >= 6) {
             int i;
-            vs_TilePosition dest = arg0->unk168;
+            vs_TilePosition dest = arg0->goalTile;
 
             if (checkMoveDestination(arg0, dest) <= 0) {
                 for (i = 0; i < 4; ++i) {
                     dest.x =
-                        arg0->unk168.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[i * 2].dx;
+                        arg0->goalTile.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[i * 2].dx;
                     dest.z =
-                        arg0->unk168.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[i * 2].dz;
+                        arg0->goalTile.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[i * 2].dz;
 
                     if (checkMoveDestination(arg0, dest) > 0) {
-                        arg0->unk168 = dest;
+                        arg0->goalTile = dest;
                         goto begin;
                     }
                 }
@@ -918,7 +924,7 @@ void func_800E153C(func_800E78F4_t* arg0, int arg1)
 
         begin:
             arg0->unk8C = 0;
-            arg0->unk170 = arg0->unk168;
+            arg0->commandTile = arg0->goalTile;
             func_800DEEFC(arg0, 13);
             return;
         }
@@ -934,15 +940,15 @@ void func_800E1764(func_800E78F4_t* arg0, int arg1)
     u_int distance;
     int opposite = (arg1 + ONE / 2) & 0xFFF;
 
-    func_800E1388(arg0, arg0->unk34, arg1, arg0->unkB4);
-    previous[0] = arg0->unk168;
-    func_800E1388(arg0, arg0->unk34, opposite, arg0->unkB4);
-    distance = func_800E4660(arg0->unk168.x * 128 - arg0->unk17C + 64, 0,
-        arg0->unk168.z * 128 - arg0->unk180 + 64);
+    func_800E1388(arg0, arg0->currentTile, arg1, arg0->unkB4);
+    previous[0] = arg0->goalTile;
+    func_800E1388(arg0, arg0->currentTile, opposite, arg0->unkB4);
+    distance = func_800E4660(arg0->goalTile.x * 128 - arg0->unk17C + 64, 0,
+        arg0->goalTile.z * 128 - arg0->unk180 + 64);
 
     if (distance < func_800E4660(previous[0].x * 128 - arg0->unk17C + 64, 0,
             previous[0].z * 128 - arg0->unk180 + 64)) {
-        arg0->unk168 = previous[0];
+        arg0->goalTile = previous[0];
     }
 
     func_800E153C(arg0, arg1);
@@ -971,14 +977,18 @@ u_char func_800E1850(u_char arg0, vs_TilePosition arg1, int arg2)
 void func_800E1908(func_800E78F4_t* arg0)
 {
     u_char* tile = &(*VS_SCRATCH_AT(
-        u_char**, 0x3C4))[arg0->unk34.z * *VS_SCRATCH_AT(u_char*, 0x3DC) + arg0->unk34.x];
+        u_char**, 0x3C4))[arg0->currentTile.z * *VS_SCRATCH_AT(u_char*, 0x3DC)
+                          + arg0->currentTile.x];
     int old = *tile;
     Actor* actor = arg0->unk54;
     int result;
 
-    *tile = func_800E1850(old, arg0->unk34, arg0->unk4C.vy);
-    func_800E3600(arg0,
-        ratan2(arg0->unk4C.vx - arg0->unk17C, arg0->unk4C.vz - arg0->unk180) & 0xFFF, 0);
+    *tile = func_800E1850(old, arg0->currentTile, arg0->worldPosition.vy);
+    selectMovement(arg0,
+        ratan2(
+            arg0->worldPosition.vx - arg0->unk17C, arg0->worldPosition.vz - arg0->unk180)
+            & 0xFFF,
+        0);
     *tile = old;
     result = *VS_SCRATCH_AT(int*, 0x3C8);
 
@@ -1006,25 +1016,28 @@ void func_800E19FC(func_800E78F4_t* arg0)
         return;
     }
 
-    current = (*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[arg0->unk34.z][arg0->unk34.x] & 15;
-    next = (*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[arg0->unk168.z][arg0->unk168.x] & 15;
+    current =
+        (*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[arg0->currentTile.z][arg0->currentTile.x]
+        & 15;
+    next =
+        (*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[arg0->goalTile.z][arg0->goalTile.x] & 15;
 
     if (current != next) {
         if (arg0->unk29) {
             int mode = func_800DFBCC(arg0, current, next);
 
             if (mode == 6) {
-                arg0->unk17C = arg0->unk168.x * 128 + 64;
-                arg0->unk180 = arg0->unk168.z * 128 + 64;
+                arg0->unk17C = arg0->goalTile.x * 128 + 64;
+                arg0->unk180 = arg0->goalTile.z * 128 + 64;
 
                 if (((*VS_SCRATCH_AT(
-                         u_short(**)[32], 0x3C0))[arg0->unk168.z][arg0->unk168.x]
+                         u_short(**)[32], 0x3C0))[arg0->goalTile.z][arg0->goalTile.x]
                         & 15)
-                    != ((*VS_SCRATCH_AT(
-                            u_short(**)[32], 0x3C0))[arg0->unk34.z][arg0->unk34.x]
+                    != ((*VS_SCRATCH_AT(u_short(**)[32],
+                            0x3C0))[arg0->currentTile.z][arg0->currentTile.x]
                         & 15)) {
                     arg0->unk2 = 1;
-                    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk0 = 0;
+                    VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->directionCheckMask = 0;
                 }
             } else {
                 func_800E4BB8(arg0);
@@ -1039,12 +1052,15 @@ void func_800E19FC(func_800E78F4_t* arg0)
             }
         } else {
             arg0->unk2 = 1;
-            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->unk0 = 0;
+            VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0)->directionCheckMask = 0;
         }
     }
 
-    func_800E3600(arg0,
-        ratan2(arg0->unk4C.vx - arg0->unk17C, arg0->unk4C.vz - arg0->unk180) & 0xFFF, 0);
+    selectMovement(arg0,
+        ratan2(
+            arg0->worldPosition.vx - arg0->unk17C, arg0->worldPosition.vz - arg0->unk180)
+            & 0xFFF,
+        0);
 }
 
 int func_800E1BB8(func_800E78F4_t* arg0, vs_TilePosition arg1, u_int arg2, int arg3)
@@ -1139,7 +1155,7 @@ void func_800E1EAC(func_800E78F4_t* arg0, vs_TilePosition arg1, u_int arg2)
     int (*check)(func_800E78F4_t*, int);
 
     ++arg0->unkC2;
-    check = (arg0->unk58->unk0.unkA_5 << 21) ? func_800E0678 : func_800D9B6C;
+    check = (arg0->unk58->unk0.unkA_5 << 21) ? canEnterAdjacentTile : canTakeTerrainStep;
 
     if (arg0->unk12D == 1) {
         if (arg0->unkC2 < 31) {
@@ -1204,13 +1220,15 @@ void func_800E1EAC(func_800E78F4_t* arg0, vs_TilePosition arg1, u_int arg2)
             }
 
             if (arg0->unk15E & 8) {
-                func_800E1388(arg0, arg0->unk34, arg0->unkD0, arg0->unkB4);
+                func_800E1388(arg0, arg0->currentTile, arg0->unkD0, arg0->unkB4);
             }
 
             for (side = arg0->unkD0 >> 9, step = 0; step < 2;
                 side = (side + 2) & 7, ++step) {
-                int x = arg0->unk34.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[side].dx;
-                int z = arg0->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[side].dz;
+                int x =
+                    arg0->currentTile.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[side].dx;
+                int z =
+                    arg0->currentTile.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[side].dz;
 
                 if (D_800F58BC->unk1 < z || z < D_800F58BC->unk3 || D_800F58BC->unk0 < x
                     || x < D_800F58BC->unk2
@@ -1246,19 +1264,19 @@ void func_800E1EAC(func_800E78F4_t* arg0, vs_TilePosition arg1, u_int arg2)
                 arg0->unkC0 = 0;
             } else if (result > 0) {
                 ++arg0->unkC0;
-                arg0->unk168 = arg0->unk11C;
+                arg0->goalTile = arg0->unk11C;
             }
             break;
 
         case 2:
-            arg0->unk168 = arg0->unk11C;
+            arg0->goalTile = arg0->unk11C;
 
             if (arg0->unk15E & 8) {
-                heading = ratan2(arg0->unk4C.vx - arg0->unk168.x * 128 - 64,
-                              arg0->unk4C.vz - arg0->unk168.z * 128 - 64)
+                heading = ratan2(arg0->worldPosition.vx - arg0->goalTile.x * 128 - 64,
+                              arg0->worldPosition.vz - arg0->goalTile.z * 128 - 64)
                         & 0xFFF;
-                arg0->unk48 = arg0->unk168;
-                func_800E1388(arg0, arg0->unk34, heading, arg0->unkB4);
+                arg0->unk48 = arg0->goalTile;
+                func_800E1388(arg0, arg0->currentTile, heading, arg0->unkB4);
             }
 
             func_800E50A0(arg0, 0, 0);
@@ -1269,7 +1287,8 @@ void func_800E1EAC(func_800E78F4_t* arg0, vs_TilePosition arg1, u_int arg2)
                 --arg0->unkD2;
             }
 
-            if (((arg0->unk168.x == arg0->unk34.x) && (arg0->unk168.z == arg0->unk34.z))
+            if (((arg0->goalTile.x == arg0->currentTile.x)
+                    && (arg0->goalTile.z == arg0->currentTile.z))
                 || !arg0->unkD2) {
                 arg0->unkC0 = 0;
             }
@@ -1291,7 +1310,7 @@ static inline void nextWaypoint(func_800E78F4_t* arg0, D_800F58C8_t2* waypoints)
     int step;
     int active;
 
-    if ((arg0->unk34.x != waypoint->x) || (arg0->unk34.z != waypoint->z)) {
+    if ((arg0->currentTile.x != waypoint->x) || (arg0->currentTile.z != waypoint->z)) {
         if (arg0->unk104 != 0) {
             --arg0->unk104;
         }
@@ -1322,9 +1341,9 @@ void func_800E23AC(func_800E78F4_t* arg0)
 
     nextWaypoint(arg0, waypoints);
     waypointX = &waypoints[arg0->unk100];
-    arg0->unk168.x = waypointX->x;
+    arg0->goalTile.x = waypointX->x;
     waypointZ = &waypoints[arg0->unk100];
-    arg0->unk168.z = waypointZ->z;
+    arg0->goalTile.z = waypointZ->z;
     func_800E50A0(arg0, 0, 0);
 }
 
@@ -1345,8 +1364,8 @@ int func_800E24EC(func_800E78F4_t* s, int option)
         if ((!model->unk0.unkA_0 && !model->unk0.unkA_3
                     ? (((model->unk0.position.vx >> 6) != s->unkF4)
                           || ((model->unk0.position.vz >> 6) != s->unkF6))
-                    : ((s->unk168.x != (s->unkF4 >> 1))
-                          || (s->unk168.z != (s->unkF6 >> 1))))
+                    : ((s->goalTile.x != (s->unkF4 >> 1))
+                          || (s->goalTile.z != (s->unkF6 >> 1))))
             || (s->unkDC != s->unkE0) || (target != s->unkEB) || (option != s->unkEA)
             || (s->unkF8++ > 180)) {
             s->unkF8 = 0;
@@ -1416,22 +1435,24 @@ int func_800E24EC(func_800E78F4_t* s, int option)
                 s->unk1 = func_800E4FB0(s, target, s->unkDC);
 
                 if (s->unk15E & 8) {
-                    vs_TilePosition oldPosition = s->unk168;
-                    int angle = ratan2(s->unk4C.vx - (s->unk168.x * 128) - 64,
-                                    s->unk4C.vz - (s->unk168.z * 128) - 64)
+                    vs_TilePosition oldPosition = s->goalTile;
+                    int angle = ratan2(s->worldPosition.vx - (s->goalTile.x * 128) - 64,
+                                    s->worldPosition.vz - (s->goalTile.z * 128) - 64)
                               & 0xFFF;
-                    int distance = func_800E4660(s->unk4C.vx - (s->unk168.x * 128) - 64,
-                        0, s->unk4C.vz - (s->unk168.z * 128) - 64);
+                    int distance =
+                        func_800E4660(s->worldPosition.vx - (s->goalTile.x * 128) - 64, 0,
+                            s->worldPosition.vz - (s->goalTile.z * 128) - 64);
                     int radius;
 
                     s->unk48 = oldPosition;
                     distance = SquareRoot0(distance);
                     radius = s->unkDC - 96;
-                    func_800E1388(s, s->unk34, angle, distance - ABS(radius));
+                    func_800E1388(s, s->currentTile, angle, distance - ABS(radius));
 
-                    if ((s->unk168.x == s->unk34.x) && (s->unk168.z == s->unk34.z)) {
+                    if ((s->goalTile.x == s->currentTile.x)
+                        && (s->goalTile.z == s->currentTile.z)) {
                         s->unkD = 1;
-                        s->unk168 = oldPosition;
+                        s->goalTile = oldPosition;
                     }
                 }
 
@@ -1461,8 +1482,9 @@ int func_800E24EC(func_800E78F4_t* s, int option)
                     s->unk15C = target;
                 }
 
-                func_800E50A0(
-                    s, 1, ratan2(s->unk17C - s->unk4C.vx, s->unk180 - s->unk4C.vz));
+                func_800E50A0(s, 1,
+                    ratan2(s->unk17C - s->worldPosition.vx,
+                        s->unk180 - s->worldPosition.vz));
 
                 if (s->unk54->unk9 >= 9) {
                     s->unkE8 = 1;
@@ -1497,13 +1519,14 @@ int func_800E24EC(func_800E78F4_t* s, int option)
             }
 
             if (s->unkE4) {
-                s->unk168 = s->unkEC;
+                s->goalTile = s->unkEC;
 
                 if (s->unkE6 != 0) {
                     --s->unkE6;
                 }
 
-                if ((s->unk168.x == s->unk34.x) && (s->unk168.z == s->unk34.z)) {
+                if ((s->goalTile.x == s->currentTile.x)
+                    && (s->goalTile.z == s->currentTile.z)) {
                     if (s->unk1A4[target].unk0_5) {
                         result = 0;
                     } else {
@@ -1555,13 +1578,14 @@ int func_800E2B2C(func_800E78F4_t* arg0, int arg1)
         return 0;
     }
 
-    angle = ratan2(arg0->unk4C.vx - arg0->unk17C, arg0->unk4C.vz - arg0->unk180);
+    angle = ratan2(
+        arg0->worldPosition.vx - arg0->unk17C, arg0->worldPosition.vz - arg0->unk180);
 
-    if (((arg0->unk168.x != arg0->unk108.x) || (arg0->unk168.z != arg0->unk108.z))
+    if (((arg0->goalTile.x != arg0->unk108.x) || (arg0->goalTile.z != arg0->unk108.z))
         && arg0->unk1A4[arg1].unk0_5 && !arg0->unk10C) {
         arg0->unk10C = 1;
         arg0->unk18A = angle;
-        arg0->unk108 = arg0->unk168;
+        arg0->unk108 = arg0->goalTile;
     }
 
     if (!arg0->unk10C) {
@@ -1581,7 +1605,7 @@ int func_800E2B2C(func_800E78F4_t* arg0, int arg1)
         } else {
             arg0->unk10C = 1;
             arg0->unk18A = angle & 0xFFF;
-            arg0->unk108 = arg0->unk168;
+            arg0->unk108 = arg0->goalTile;
         }
     }
 
@@ -1598,22 +1622,24 @@ void func_800E2CCC(func_800E78F4_t* arg0)
     int direction;
 
     if ((model->unk0.unkA_5 << 21) && arg0->unk228++ > 120 && (arg0->unk15E & 6)
-        && (arg0->unk15E & 0x30) && checkMoveDestination(arg0, arg0->unk34) > 0) {
+        && (arg0->unk15E & 0x30) && checkMoveDestination(arg0, arg0->currentTile) > 0) {
         func_800E678C(arg0);
         func_800E4B10(arg0);
         return;
     }
 
     if (arg0->unk15C != 16) {
-        direction = ratan2(arg0->unk4C.vx - D_800F4538[arg0->unk15C]->unk0.position.vx,
-                        arg0->unk4C.vz - D_800F4538[arg0->unk15C]->unk0.position.vz)
-                  & 0xFFF;
+        direction =
+            ratan2(arg0->worldPosition.vx - D_800F4538[arg0->unk15C]->unk0.position.vx,
+                arg0->worldPosition.vz - D_800F4538[arg0->unk15C]->unk0.position.vz)
+            & 0xFFF;
         arg0->unk18A = direction;
         arg0->unk13A = arg0->unk13C;
         func_800DEEFC(arg0, 4);
     } else if (arg0->unk9) {
-        direction =
-            ratan2(arg0->unk4C.vx - arg0->unk158, arg0->unk4C.vz - arg0->unk15A) & 0xFFF;
+        direction = ratan2(arg0->worldPosition.vx - arg0->unk158,
+                        arg0->worldPosition.vz - arg0->unk15A)
+                  & 0xFFF;
         arg0->unk188 = direction;
         arg0->unk13A = arg0->unk13C;
         func_800DEEFC(arg0, 3);
@@ -1624,7 +1650,7 @@ void func_800E2CCC(func_800E78F4_t* arg0)
         u_char* bounds;
         int bestHeight = 0x80000000;
         int bestDirection = -1;
-        vs_TilePosition source = arg0->unk34;
+        vs_TilePosition source = arg0->currentTile;
         u_int x = source.x;
         u_int z = source.z;
         u_int z2 = z;
@@ -1657,9 +1683,10 @@ void func_800E2CCC(func_800E78F4_t* arg0)
     }
 }
 
-int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), int mask)
+int followObstaclePath(
+    func_800E78F4_t* state, int (*canMove)(func_800E78F4_t*, int), int tileFlagBit)
 {
-    func_800E78F4_path_t path = state->unk190;
+    func_800E78F4_path_t path = state->obstaclePath;
 
     state->unk5 = 0;
     state->unk1 = state->unk199;
@@ -1671,7 +1698,7 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
         int blocker = hit - 1;
         int boundX;
         int boundZ;
-        int cell;
+        int cardinalMask;
 
         if (hit != 0 && !(VS_SCRATCH_AT(func_800E78F4_t**, 0x37C)[blocker]->unk15E & 0x30)
             && !VS_SCRATCH_AT(func_800E78F4_t**, 0x37C)[blocker]->unk19A) {
@@ -1679,16 +1706,16 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
             [blocker]->unk19A = func_800E45D4(4) + 4;
         }
 
-        if (!state->unk4 && !path.changed && !test(state, path.direction)) {
+        if (!state->unk4 && !path.changed && !canMove(state, path.direction)) {
             vs_TilePosition ahead;
 
-            ahead.x =
-                state->unk34.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[path.direction].dx;
-            ahead.z =
-                state->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[path.direction].dz;
+            ahead.x = state->currentTile.x
+                    + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[path.direction].dx;
+            ahead.z = state->currentTile.z
+                    + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[path.direction].dz;
             ahead.surface = 0;
 
-            if (!checkMoveTransition(state, state->unk34, ahead, path.direction)
+            if (!checkMoveTransition(state, state->currentTile, ahead, path.direction)
                 || (checkMoveDestination(state, ahead) <= 0)) {
                 path.changed = 1;
                 path.clockwise = !path.clockwise;
@@ -1701,10 +1728,12 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
         boundZ = path.boundZ * 128;
 
         if (!state->unk4) {
-            int x = state->unk34.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dx;
-            int z = state->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dz;
+            int x =
+                state->currentTile.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dx;
+            int z =
+                state->currentTile.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dz;
 
-            if ((((*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[z][x] >> mask) & 1)
+            if ((((*VS_SCRATCH_AT(u_short(**)[32], 0x3C0))[z][x] >> tileFlagBit) & 1)
                 || (x > D_800F58BC->unk0) || (z > D_800F58BC->unk1)
                 || (x < D_800F58BC->unk2) || (z < D_800F58BC->unk3)) {
                 state->unkE8 = 0;
@@ -1716,67 +1745,67 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
 
         if (!state->unk4) {
             if (boundZ > 0) {
-                int center = state->unk168.z * 128 + 64;
+                int center = state->goalTile.z * 128 + 64;
 
-                if ((center < boundZ && state->unk4C.vz < boundZ)
-                    || (boundZ < center && boundZ < state->unk4C.vz)) {
-                    state->unk190 = path;
+                if ((center < boundZ && state->worldPosition.vz < boundZ)
+                    || (boundZ < center && boundZ < state->worldPosition.vz)) {
+                    state->obstaclePath = path;
                     return -1;
                 }
             }
 
             if (boundX > 0) {
-                int center = state->unk168.x * 128 + 64;
+                int center = state->goalTile.x * 128 + 64;
 
-                if ((center < boundX && state->unk4C.vx < boundX)
-                    || (boundX < center && boundX < state->unk4C.vx)) {
-                    state->unk190 = path;
+                if ((center < boundX && state->worldPosition.vx < boundX)
+                    || (boundX < center && boundX < state->worldPosition.vx)) {
+                    state->obstaclePath = path;
                     return -1;
                 }
             }
         } else {
             if (boundZ > 0) {
-                int center = state->unk168.z * 128 + 64;
+                int center = state->goalTile.z * 128 + 64;
 
-                if ((boundZ < center && state->unk4C.vz < boundZ)
-                    || (center < boundZ && boundZ < state->unk4C.vz)) {
-                    state->unk190 = path;
+                if ((boundZ < center && state->worldPosition.vz < boundZ)
+                    || (center < boundZ && boundZ < state->worldPosition.vz)) {
+                    state->obstaclePath = path;
                     return -1;
                 }
             }
 
             if (boundX > 0) {
-                int center = state->unk168.x * 128 + 64;
+                int center = state->goalTile.x * 128 + 64;
 
-                if ((boundX < center && state->unk4C.vx < boundX)
-                    || (center < boundX && boundX < state->unk4C.vx)) {
-                    state->unk190 = path;
+                if ((boundX < center && state->worldPosition.vx < boundX)
+                    || (center < boundX && boundX < state->worldPosition.vx)) {
+                    state->obstaclePath = path;
                     return -1;
                 }
             }
         }
 
-        cell = func_800E3D5C(state, test);
+        cardinalMask = getCardinalMoveMask(state, canMove);
 
-        if (cell != path.cell) {
+        if (cardinalMask != path.cardinalMask) {
             int turn = -1;
             int i;
             vs_TilePosition point;
 
-            path.cell = cell;
+            path.cardinalMask = cardinalMask;
 
             if (path.clockwise) {
                 turn = 1;
             }
 
-            if (test(state, (path.direction - turn * 2 - turn) & 7)
-                && test(state, (path.direction - turn * 2) & 7)) {
+            if (canMove(state, (path.direction - turn * 2 - turn) & 7)
+                && canMove(state, (path.direction - turn * 2) & 7)) {
                 if (!(state->unk15E & 0x30) && !state->unk19A) {
                     state->unk19A = func_800E45D4(4) + 4;
                 }
 
                 path.stop = 1;
-                state->unk190 = path;
+                state->obstaclePath = path;
                 return -1;
             }
 
@@ -1784,7 +1813,7 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
 
             if (path.visited == 15) {
                 path.stop = 1;
-                state->unk190 = path;
+                state->obstaclePath = path;
                 return -1;
             }
 
@@ -1792,25 +1821,25 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
             i = 0;
 
             while (1) {
-                if (test(state, direction)) {
+                if (canMove(state, direction)) {
                     if (path.direction != direction) {
                         path.changed = 1;
                     }
 
                     path.direction = direction;
-                    state->unk190 = path;
+                    state->obstaclePath = path;
                     return 5;
                 }
 
-                point.x =
-                    state->unk34.x + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dx;
-                point.z =
-                    state->unk34.z + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dz;
+                point.x = state->currentTile.x
+                        + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dx;
+                point.z = state->currentTile.z
+                        + VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dz;
                 point.surface = 0;
 
-                if (checkMoveTransition(state, state->unk34, point, direction)
+                if (checkMoveTransition(state, state->currentTile, point, direction)
                     && (checkMoveDestination(state, point) > 0)) {
-                    memcpy(&state->unk170, &point, sizeof point);
+                    memcpy(&state->commandTile, &point, sizeof point);
 
                     if (path.direction != direction) {
                         path.changed = 1;
@@ -1823,27 +1852,27 @@ int func_800E2F5C(func_800E78F4_t* state, int (*test)(func_800E78F4_t*, int), in
                 direction = (direction + turn * 2) & 7;
 
                 if (++i >= 4) {
-                    state->unk190 = path;
+                    state->obstaclePath = path;
                     return -1;
                 }
             }
 
-            state->unk190 = path;
+            state->obstaclePath = path;
             return 14;
         }
 
-        state->unk190 = path;
+        state->obstaclePath = path;
         return 5;
 
     stop:
         path.stop = 1;
     }
 
-    state->unk190 = path;
+    state->obstaclePath = path;
     return -1;
 }
 
-void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
+void selectMovement(func_800E78F4_t* state, u_int angle, int type)
 {
     int (*test)(func_800E78F4_t*, int);
     int mask;
@@ -1852,8 +1881,8 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
     int direction;
     int clockwise;
     int counter;
-    int blockedCw;
-    int blockedCcw;
+    int canMoveCw;
+    int canMoveCcw;
     int from;
     int to;
     u_int quadrant;
@@ -1863,15 +1892,15 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
     vs_TilePosition* pointer;
 
     if (type == 2 || type == 3) {
-        test = func_800E0678;
+        test = canEnterAdjacentTile;
         mask = 12;
     } else {
-        test = func_800D9B6C;
+        test = canTakeTerrainStep;
         mask = 11;
     }
 
-    if (state->unk190.unk0) {
-        mode = func_800E2F5C(state, test, mask);
+    if (state->obstaclePath.active) {
+        mode = followObstaclePath(state, test, mask);
 
         if (mode < 0) {
             func_800E4BB8(state);
@@ -1880,7 +1909,7 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
             return;
         }
 
-        state->unk188 = state->unk190.direction;
+        state->unk188 = state->obstaclePath.direction;
 
         func_800DEEFC(state, mode);
 
@@ -1890,17 +1919,17 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
     quadrant = (angle & (ONE - 1)) / (ONE / 4);
     direction = (angle & 0x3FF) > ONE / 8 ? ((quadrant + 1) & 3) * 2 : quadrant * 2;
 
-    *(vs_TilePosition*)&point = state->unk34;
+    *(vs_TilePosition*)&point = state->currentTile;
     pointer = (vs_TilePosition*)&point;
     pointer->x += VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dx;
     pointer->z += VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction].dz;
 
     if (direction & 2) {
-        to = state->unk168.x;
-        from = state->unk34.x;
+        to = state->goalTile.x;
+        from = state->currentTile.x;
     } else {
-        to = state->unk168.z;
-        from = state->unk34.z;
+        to = state->goalTile.z;
+        from = state->currentTile.z;
     }
 
     {
@@ -1920,7 +1949,7 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
     if (point) {
         pointer = (vs_TilePosition*)&point;
         pointer->surface = 0;
-        state->unk170 = *pointer;
+        state->commandTile = *pointer;
 
         func_800DEEFC(state, 14);
 
@@ -1932,10 +1961,10 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
         clockwise = ((rawQuadrant + 1) * 2) & 7;
         counter = (rawQuadrant * 2) & 7;
         diagonal = (rawQuadrant * 2 + 1) & 7;
-        blockedCw = test(state, clockwise);
-        blockedCcw = test(state, counter);
+        canMoveCw = test(state, clockwise);
+        canMoveCcw = test(state, counter);
 
-        if (!blockedCw && !blockedCcw) {
+        if (!canMoveCw && !canMoveCcw) {
             if (state->unk156 == 0 || state->unk156 > 0x7E) {
                 int tile = func_800D8400(state, clockwise, counter, angle);
                 pointer = (vs_TilePosition*)&tile;
@@ -1958,7 +1987,7 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
                     if (!func_800E47E4(state, tile)
                         || !func_800E4180(state, 0x80, 2, state->unk89)) {
 
-                        state->unk170 = *pointer;
+                        state->commandTile = *pointer;
                         func_800DEEFC(state, 14);
                     }
 
@@ -1971,14 +2000,14 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
                 return;
             }
 
-            state->unk188 = state->unk190.direction;
+            state->unk188 = state->obstaclePath.direction;
 
             func_800DEEFC(state, 5);
 
             return;
         }
 
-        if (blockedCw && blockedCcw) {
+        if (canMoveCw && canMoveCcw) {
             if (!test(state, diagonal)) {
 
                 state->unk188 = direction == clockwise ? clockwise : counter;
@@ -1992,14 +2021,14 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
             return;
         }
 
-        if (blockedCw) {
+        if (canMoveCw) {
             state->unk188 = clockwise;
         } else {
             state->unk188 = counter;
         }
 
         if (state->unk156 == 0 || state->unk156 > 0x7E) {
-            int tile = func_800D8400(state, 0, 0, blockedCw ? counter : clockwise);
+            int tile = func_800D8400(state, 0, 0, canMoveCw ? counter : clockwise);
             pointer = (vs_TilePosition*)&tile;
 
             if (pointer->extra == 2) {
@@ -2018,7 +2047,7 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
             if (tile) {
                 if (!func_800E47E4(state, tile)
                     || !func_800E4180(state, 0x80, 2, state->unk89)) {
-                    state->unk170 = *pointer;
+                    state->commandTile = *pointer;
                     func_800DEEFC(state, 14);
                 }
 
@@ -2029,27 +2058,27 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
         if (type == 0 || type == 2) {
             mode = 0;
 
-            if ((state->unk188 & 2) ? state->unk34.x == state->unk168.x
-                                    : state->unk34.z == state->unk168.z) {
+            if ((state->unk188 & 2) ? state->currentTile.x == state->goalTile.x
+                                    : state->currentTile.z == state->goalTile.z) {
                 mode = 1;
             }
         } else {
             mode = 0;
 
             if (state->unk4) {
-                mode = rcos(((blockedCw ? counter : clockwise) * 512 - angle) & 0xFFF)
+                mode = rcos(((canMoveCw ? counter : clockwise) * 512 - angle) & 0xFFF)
                     >= 0xF77;
             }
         }
 
         if (mode) {
-            if (!D_800F1760.unk10[type](state, state->unk188, blockedCw ? 1 : -1, test)) {
+            if (!D_800F1760.unk10[type](state, state->unk188, canMoveCw ? 1 : -1, test)) {
                 func_800E2CCC(state);
 
                 return;
             }
 
-            state->unk188 = state->unk190.direction;
+            state->unk188 = state->obstaclePath.direction;
             func_800DEEFC(state, 5);
 
             return;
@@ -2090,7 +2119,7 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
         if (tile) {
             if (!func_800E47E4(state, tile)
                 || !func_800E4180(state, 0x80, 2, state->unk89)) {
-                state->unk170 = *pointer;
+                state->commandTile = *pointer;
                 func_800DEEFC(state, 14);
             }
 
@@ -2110,13 +2139,13 @@ void func_800E3600(func_800E78F4_t* state, u_int angle, int type)
         return;
     }
 
-    state->unk188 = state->unk190.direction;
+    state->unk188 = state->obstaclePath.direction;
     func_800DEEFC(state, 5);
 }
 
 VS_HIDDEN(func_800DFA54);
 VS_HIDDEN(func_800DFBCC);
-VS_HIDDEN(func_800E0678);
+VS_HIDDEN(canEnterAdjacentTile);
 VS_HIDDEN(func_800E0918);
 VS_HIDDEN(func_800E0A68);
 VS_HIDDEN(func_800E1238);
@@ -2129,6 +2158,6 @@ VS_HIDDEN(func_800E23AC);
 VS_HIDDEN(func_800E24EC);
 VS_HIDDEN(func_800E2B2C);
 VS_HIDDEN(func_800E2CCC);
-VS_HIDDEN(func_800E3600);
+VS_HIDDEN(selectMovement);
 VS_HIDDEN(jtbl_800F1740);
 VS_HIDDEN(D_800F1758);

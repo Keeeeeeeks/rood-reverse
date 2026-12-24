@@ -77,8 +77,8 @@ void func_800E6764(int id)
 
 void func_800E678C(func_800E78F4_t* state)
 {
-    int x = state->unk170.x;
-    int z = state->unk170.z;
+    int x = state->commandTile.x;
+    int z = state->commandTile.z;
 
     state->unk1A = 0;
 
@@ -379,9 +379,9 @@ void func_800E6EB0(int id)
         return;
     }
 
-    if (((1 << actor->unk9) & 0x4800) && state->unk170.surface != 0
+    if (((1 << actor->unk9) & 0x4800) && state->commandTile.surface != 0
         && state->unk58->unk0.unkC_0 == 0) {
-        func_800E4BD8(state->unk170.surface);
+        func_800E4BD8(state->commandTile.surface);
     }
 }
 

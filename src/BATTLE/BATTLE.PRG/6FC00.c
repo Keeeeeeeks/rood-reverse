@@ -79,7 +79,7 @@ u_int func_800D8400(func_800E78F4_t* arg0, int arg1, int arg2, int arg3)
         return 0;
     }
 
-    source = arg0->unk34;
+    source = arg0->currentTile;
     pos.fields.extra = 1;
 
     if (arg1 == arg2) {
@@ -215,7 +215,8 @@ void func_800D87E8(func_800E78F4_t* arg0, int id)
     if (D_800F5878[id] != NULL) {
         D_800F4538_t* target = D_800F4538[id];
 
-        if ((target->unk0.unkA_3 << 19) && (target->unk0.position.vy > arg0->unk4C.vy)) {
+        if ((target->unk0.unkA_3 << 19)
+            && (target->unk0.position.vy > arg0->worldPosition.vy)) {
             height = -D_800F5878[id]->collisionHeight;
         } else {
             height = D_800F5878[id]->unk82;
@@ -224,25 +225,25 @@ void func_800D87E8(func_800E78F4_t* arg0, int id)
         height = -64;
     }
 
-    arg0->unk1E4[id] = func_800E4624(
-        &arg0->unk4C, &vs_battle_actors[id]->unk44->position, arg0->unk82, height);
+    arg0->unk1E4[id] = func_800E4624(&arg0->worldPosition,
+        &vs_battle_actors[id]->unk44->position, arg0->unk82, height);
 
     if (D_800F45E0[id]
         || ((object = vs_battle_actors[id]->unk44),
-            ((object->currentTile.x == arg0->unk34.x)
-                && (object->currentTile.z == arg0->unk34.z)))
+            ((object->currentTile.x == arg0->currentTile.x)
+                && (object->currentTile.z == arg0->currentTile.z)))
         || ((object->unkA_3 << 19)
-            && ((object->lastTouchedTile.x == arg0->unk34.x)
-                && (object->lastTouchedTile.z == arg0->unk34.z)))) {
+            && ((object->lastTouchedTile.x == arg0->currentTile.x)
+                && (object->lastTouchedTile.z == arg0->currentTile.z)))) {
         arg0->unk1A4[id].unk0_2 = 1;
         arg0->unk1A4[id].unk0_30 = 1;
     } else {
         if (++arg0->unk12B & 1) {
             arg0->unk1A4[id].unk0_30 =
-                !checkExtent(&object->position, &arg0->unk4C, arg0, id);
+                !checkExtent(&object->position, &arg0->worldPosition, arg0, id);
         } else {
             arg0->unk1A4[id].unk0_2 =
-                !checkHeight(&object->position, &arg0->unk4C, arg0, id);
+                !checkHeight(&object->position, &arg0->worldPosition, arg0, id);
         }
 
         if (arg0->unk1A4[id].unk0_2) {
@@ -251,7 +252,7 @@ void func_800D87E8(func_800E78F4_t* arg0, int id)
     }
 
     arg0->unk1A4[id].unk0_3 =
-        func_800E437C(&arg0->unk4C, &vs_battle_actors[id]->unk44->position,
+        func_800E437C(&arg0->worldPosition, &vs_battle_actors[id]->unk44->position,
             arg0->unk58->unk0.facing + arg0->unk58->unk0.unk14, arg0->unk1E4[id])
         >= arg0->unkA8;
 
@@ -461,7 +462,8 @@ void func_800D8EF4(void)
 
         state->unk14[0] = 0;
 
-        if ((state->unk64->x == state->unk34.x) && (state->unk64->z == state->unk34.z)) {
+        if ((state->unk64->x == state->currentTile.x)
+            && (state->unk64->z == state->currentTile.z)) {
             if ((state->unk46 != 0) && (--state->unk46 == 0)) {
                 state->unk38 = *state->unk64;
                 state->unkFB = 16;
@@ -494,11 +496,11 @@ void func_800D8EF4(void)
         }
 
         state->unk124 = actor->unk9;
-        state->unk34 = state->unk58->unk0.currentTile;
+        state->currentTile = state->unk58->unk0.currentTile;
         x = ((u_int*)state->unk60)[0];
         z = ((u_int*)state->unk60)[1];
-        ((u_int*)&state->unk4C)[0] = x;
-        ((u_int*)&state->unk4C)[1] = z;
+        ((u_int*)&state->worldPosition)[0] = x;
+        ((u_int*)&state->worldPosition)[1] = z;
         state->unk120 = (((z & 0xFFFF) >> 6) << 16) | ((x & 0xFFFF) >> 6);
 
         if ((0x12600 >> state->unk124) & 1) {
@@ -508,16 +510,16 @@ void func_800D8EF4(void)
                 goto idle;
             }
 
-            state->unk70[state->unk80] = state->unk4C.vx;
-            state->unk78[state->unk80] = state->unk4C.vz;
+            state->unk70[state->unk80] = state->worldPosition.vx;
+            state->unk78[state->unk80] = state->worldPosition.vz;
             state->unk81 |= 1 << state->unk80;
             state->unk80 = (state->unk80 + 1) & 7;
         } else {
             state->unk81 = 0;
         }
 
-        if (state->unk190.count > 0) {
-            --state->unk190.count;
+        if (state->obstaclePath.count > 0) {
+            --state->obstaclePath.count;
         }
 
         arg = 0;

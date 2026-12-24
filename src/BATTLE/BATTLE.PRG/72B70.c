@@ -39,22 +39,22 @@ int func_800DB370(func_800E78F4_t* arg0, int arg1, int arg2, int arg3)
         surface = 0;
 
         if (mask == 0 && (entry->unk0.unkA_0 || entry->unk0.unkA_3)) {
-            arg0->unk168 = entry->unk0.lastTouchedTile;
-            surface = arg0->unk168.surface;
+            arg0->goalTile = entry->unk0.lastTouchedTile;
+            surface = arg0->goalTile.surface;
         } else if ((arg0->unk29 || mask) && entry->unk0.unkC_0) {
             surface = entry->unk0.unkC_0;
         } else {
-            arg0->unk168 = entry->unk0.currentTile;
+            arg0->goalTile = entry->unk0.currentTile;
         }
 
         if (surface != 0) {
             waypoint = func_8008E2D4(surface - 2);
-            func_800DFA54(surface - 2, waypoint->vx, waypoint->vz, &arg0->unk168);
-            arg0->unkEC = arg0->unk168;
+            func_800DFA54(surface - 2, waypoint->vx, waypoint->vz, &arg0->goalTile);
+            arg0->unkEC = arg0->goalTile;
             // Potential bug in original, needs investigating.
             // x * 2 and z * 2 are ORed into one word at unkF4, so unkF6 is cleared where
             // z * 2 would be expected.
-            packed = (arg0->unk168.x * 2) | (arg0->unk168.z * 2);
+            packed = (arg0->goalTile.x * 2) | (arg0->goalTile.z * 2);
             arg0->unkF4 = packed;
             arg0->unkF5 = packed >> 8;
             arg0->unkF6 = 0;
@@ -111,8 +111,8 @@ int func_800DB4AC(func_800E78F4_t* arg0, int arg1)
 
         for (i = 0; i < 8; ++i) {
             if (waypoints[i].active) {
-                u_int distance = ABS(waypoints[i].x - arg0->unk34.x)
-                               + ABS(waypoints[i].z - arg0->unk34.z);
+                u_int distance = ABS(waypoints[i].x - arg0->currentTile.x)
+                               + ABS(waypoints[i].z - arg0->currentTile.z);
 
                 if (distance < best) {
                     best = distance;
@@ -148,7 +148,7 @@ void func_800DB5B8(func_800E78F4_t* arg0, vs_TilePosition arg1, int arg2)
 
 void func_800DB5DC(func_800E78F4_t* arg0, vs_TilePosition arg1, int arg2)
 {
-    arg0->unk168 = arg1;
+    arg0->goalTile = arg1;
     func_800DB4AC(arg0, 2);
     func_800E5030(arg0, arg2);
 }
@@ -205,7 +205,7 @@ int func_800DB61C(func_800E78F4_t* arg0, int arg1)
     arg0->unk4 = 1;
     arg0->unk17C = arg0->unk110.x * 128 + 64;
     arg0->unk180 = arg0->unk110.z * 128 + 64;
-    arg0->unk168 = arg0->unk110;
+    arg0->goalTile = arg0->unk110;
     func_800E4FE0(arg0, arg1);
     return func_800DB4AC(arg0, 4);
 }
@@ -216,7 +216,7 @@ int func_800DB74C(func_800E78F4_t* arg0, int arg1)
 
     arg0->unk17C = entry->unk0.position.vx;
     arg0->unk180 = entry->unk0.position.vz;
-    arg0->unk168 = entry->unk0.currentTile;
+    arg0->goalTile = entry->unk0.currentTile;
 
     if (func_800E2B2C(arg0, arg1)) {
         return func_800DB4AC(arg0, 6);

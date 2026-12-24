@@ -54,7 +54,7 @@ int checkMoveDestination(func_800E78F4_t* state, vs_TilePosition dest)
         if (actor->id == 0 || (model->unk0.unkA_0 == 0 && model->unk0.unkA_3 == 0)) {
             position = &model->unk0.position;
         } else {
-            position = &other->unk174;
+            position = &other->commandPosition;
         }
 
         // The original zero-extends vx and vz here (vy is signed), probably a bug so they
@@ -170,8 +170,8 @@ int checkMoveTransition(
         }
     }
 
-    return func_800E45F4(dest, state->unk168)
-         < func_800E45F4(state->unk34, state->unk168);
+    return func_800E45F4(dest, state->goalTile)
+         < func_800E45F4(state->currentTile, state->goalTile);
 }
 
 int findBlockingActor(func_800E78F4_t* state, int direction)
@@ -194,23 +194,23 @@ int findBlockingActor(func_800E78F4_t* state, int direction)
 
     // The original zero-extends vx and vz here and shifts them unsigned, probably a bug
     // so they are signed here.
-    x = state->unk4C.vx + state->maxStepDistance * step.dx;
-    z = state->unk4C.vz + state->maxStepDistance * step.dz;
-    dir = ((signed char (*)[4])0x1F8003E0)[(z >> 7) - state->unk34.z + 1]
-                                          [(x >> 7) - state->unk34.x + 1];
+    x = state->worldPosition.vx + state->maxStepDistance * step.dx;
+    z = state->worldPosition.vz + state->maxStepDistance * step.dz;
+    dir = ((signed char (*)[4])0x1F8003E0)[(z >> 7) - state->currentTile.z + 1]
+                                          [(x >> 7) - state->currentTile.x + 1];
 
     if (dir < 0) {
         blocked = 1;
     } else if (*(u_int**)0x1F8003F4 != NULL) {
-        blocked = ((*(u_char**)0x1F8003C4)[state->unk34.z * ((u_char*)0x1F8003DC)[0]
-                                           + state->unk34.x]
+        blocked = ((*(u_char**)0x1F8003C4)[state->currentTile.z * ((u_char*)0x1F8003DC)[0]
+                                           + state->currentTile.x]
                       >> dir)
                 & 1;
     } else {
-        blocked = func_800E4690(state->unk34, dir);
+        blocked = func_800E4690(state->currentTile, dir);
     }
 
-    y = blocked ? state->unk4C.vy : func_800E42D4(x, z);
+    y = blocked ? state->worldPosition.vy : func_800E42D4(x, z);
     result = 0;
 
     for (actor = vs_battle_actors[0]; actor != NULL; actor = actor->next) {
@@ -232,7 +232,7 @@ int findBlockingActor(func_800E78F4_t* state, int direction)
         if (actor->id == 0 || (model->unk0.unkA_0 == 0 && model->unk0.unkA_3 == 0)) {
             position = &model->unk0.position;
         } else {
-            position = &other->unk174;
+            position = &other->commandPosition;
         }
 
         dx = position->vx - x;
@@ -258,8 +258,9 @@ int findBlockingActor(func_800E78F4_t* state, int direction)
     return result;
 }
 
-int func_800D9B6C(func_800E78F4_t* arg0, int arg1)
+int canTakeTerrainStep(func_800E78F4_t* state, int direction)
 {
+    D_1F8003D0_t* cache = VS_SCRATCH_AT(D_1F8003D0_t*, 0x3D0);
     D_800F16EC_t step;
     int x;
     int z;
@@ -270,31 +271,31 @@ int func_800D9B6C(func_800E78F4_t* arg0, int arg1)
     int cell;
     int blocked;
 
-    if ((((D_1F8003D0_t*)0x1F8003D0)->unk0 >> arg1) & 1) {
-        return (((D_1F8003D0_t*)0x1F8003D0)->unk1 >> arg1) & 1;
+    if ((cache->directionCheckMask >> direction) & 1) {
+        return (cache->passableMask >> direction) & 1;
     }
 
-    blocked = findBlockingActor(arg0, arg1);
+    blocked = findBlockingActor(state, direction);
 
     if (!blocked) {
-        step = ((D_800F16EC_t*)0x1F8003EC)[arg1];
-        x = arg0->unk34.x;
-        z = arg0->unk34.z;
-        nx = arg0->unk120 & 0xFF;
-        nz = (arg0->unk120 >> 16) & 0xFF;
+        step = VS_SCRATCH_AT(D_800F16EC_t*, 0x3EC)[direction];
+        x = state->currentTile.x;
+        z = state->currentTile.z;
+        nx = state->unk120 & 0xFF;
+        nz = (state->unk120 >> 16) & 0xFF;
         nx = (nx + step.dx) >> 1;
         nz = (nz + step.dz) >> 1;
 
         if (nx != x || nz != z) {
-            dir = arg1;
+            dir = direction;
 
-            if (arg1 & 1) {
+            if (direction & 1) {
                 dir = ((signed char (*)[4])0x1F8003E0)[nz - z + 1][nx - x + 1];
             }
 
             if (*(u_int**)0x1F8003F4 == NULL) {
-                blocked = func_800E4690(arg0->unk34, dir);
-            } else if (arg0->unk38.x == nx && arg0->unk38.z == nz) {
+                blocked = func_800E4690(state->currentTile, dir);
+            } else if (state->unk38.x == nx && state->unk38.z == nz) {
                 blocked = 1;
             } else {
                 blocked =
@@ -306,12 +307,12 @@ int func_800D9B6C(func_800E78F4_t* arg0, int arg1)
                 tile = (*(u_short(**)[32])0x1F8003C0)[nz][nx];
                 cell = tile & 0xF;
 
-                if (((tile >> 4) & (arg0->unk6 ^ 1)) || (tile & 0xA0)
-                    || (arg0->unk32 & (tile >> 8))) {
+                if (((tile >> 4) & (state->unk6 ^ 1)) || (tile & 0xA0)
+                    || (state->unk32 & (tile >> 8))) {
                     blocked = 1;
-                } else if ((arg0->unk29 & (arg0->unk2 ^ 1))
+                } else if ((state->unk29 & (state->unk2 ^ 1))
                            && ((*(u_short(**)[32])0x1F8003C0)[z][x] & 0xF) != cell
-                           && (arg0->unk154[0] & 0xF) != cell) {
+                           && (state->unk154[0] & 0xF) != cell) {
                     blocked = 1;
                 } else {
                     blocked = ((*(u_short(**)[32])0x1F8003BC)[z][x] & 0x1C00)
@@ -321,15 +322,15 @@ int func_800D9B6C(func_800E78F4_t* arg0, int arg1)
         }
     }
 
-    ((D_1F8003D0_t*)0x1F8003D0)->unk0 |= 1 << arg1;
+    cache->directionCheckMask |= 1 << direction;
 
     if (blocked) {
-        ((D_1F8003D0_t*)0x1F8003D0)->unk1 &= ~(1 << arg1);
+        cache->passableMask &= ~(1 << direction);
     } else {
-        ((D_1F8003D0_t*)0x1F8003D0)->unk1 |= 1 << arg1;
+        cache->passableMask |= 1 << direction;
     }
 
-    return (((D_1F8003D0_t*)0x1F8003D0)->unk1 >> arg1) & 1;
+    return (cache->passableMask >> direction) & 1;
 }
 
 void func_800D9DD8(func_800E78F4_t* arg0)
@@ -349,5 +350,5 @@ void func_800D9DD8(func_800E78F4_t* arg0)
 VS_HIDDEN(checkMoveDestination);
 VS_HIDDEN(checkMoveTransition);
 VS_HIDDEN(findBlockingActor);
-VS_HIDDEN(func_800D9B6C);
+VS_HIDDEN(canTakeTerrainStep);
 VS_HIDDEN(func_800D9DD8);

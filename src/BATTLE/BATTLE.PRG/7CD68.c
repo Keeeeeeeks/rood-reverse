@@ -457,7 +457,7 @@ int func_800E6178(Actor* actor, short arg1)
     state->unkBC = -256;
     state->unkBE = -128;
     state->collisionHeight = model->menuCameraHeightOffset;
-    state->unk34 = *state->unk64;
+    state->currentTile = *state->unk64;
     state->unk110 = *state->unk64;
     state->unk194 = -1;
     state->unk9C = -1;
@@ -467,7 +467,7 @@ int func_800E6178(Actor* actor, short arg1)
         if ((state->unk15E & 0x30) && (state->unk15E & 0xC6)
             && (D_800F58B8[model->unk0.currentTile.z][model->unk0.currentTile.x] & 0x10)
             && !(model->unk0.unkA_5 << 21)) {
-            state->unk170 = model->unk0.currentTile;
+            state->commandTile = model->unk0.currentTile;
             func_800DEEFC(state, 12);
         } else if ((arg1 < 0) || ((arg1 << 26) >= 0)) {
             if (actor->unk1F) {
